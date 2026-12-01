@@ -18,8 +18,11 @@ fn main() {
         io::stdout().flush().unwrap();
 
         let mut input = String::new();
-        io::stdin().read_line(&mut input).unwrap();
-
+        if io::stdin().read_line(&mut input).unwrap() == 0 {
+            println!("\nInput closed, exiting.");
+            break;
+        }
+        
         let mv = match parse_command(&input) {
             Ok(mv) => mv,
             Err(e) => {
