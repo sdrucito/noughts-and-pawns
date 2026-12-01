@@ -4,6 +4,8 @@ use game_core::game::player::Player;
 
 /// Tests related to GameState
 mod game_state_tests {
+    use game_core::game::errors::MoveError;
+    use game_core::game::piece::Piece;
     use super::*;
 
     /// The game starts with an empty board
@@ -74,5 +76,91 @@ mod game_state_tests {
         // Then
         assert!(!state.player_state(Player::Black).has_piece(PieceKind::Pawn));
         assert!(state.player_state(Player::White).has_piece(PieceKind::Pawn));
+    }
+
+    /// A piece put on the board can be read back, and the cell can be emptied again
+    #[test]
+    fn board_set_and_get_roundtrip() {
+        // Given
+        let mut state = GameState::new();
+        let pos = Position { x: 2, y: 3 };
+        let piece = Piece::new(Player::Black, PieceKind::Knight);
+
+        // When
+        state.board.set(pos, Some(piece)).unwrap();
+
+        // Then
+        assert_eq!(state.board.get(pos), Some(piece));
+        assert!(!state.board.is_empty_cell(pos));
+
+        // When
+        state.board.set(pos, None).unwrap();
+
+        // Then
+        assert_eq!(state.board.get(pos), None);
+        assert!(state.board.is_empty_cell(pos));
+    }
+
+    /// Reading a cell outside the board returns None instead of panicking
+    #[test]
+    fn board_get_outside_returns_none() {
+        // Given
+        let state = GameState::new();
+
+        // Then
+        assert_eq!(state.board.get(Position { x: 4, y: 0 }), None);
+        assert_eq!(state.board.get(Position { x: 0, y: 4 }), None);
+        assert_eq!(state.board.get(Position { x: 100, y: 100 }), None);
+    }
+
+    /// Writing a cell outside the board fails and leaves the board untouched
+    #[test]
+    fn board_set_outside_returns_error() {
+        // Given
+        let mut state = GameState::new();
+        let before = state.clone();
+
+        // When
+        let result = state.board.set(
+            Position { x: 4, y: 0 },
+            Some(Piece::new(Player::White, PieceKind::Rook)),
+        );
+
+        // Then
+        assert_eq!(result, Err(MoveError::OutOfBounds));
+        assert_eq!(state, before);
+    }
+
+    /// A cell outside the board is not an empty cell
+    #[test]
+    fn cell_outside_board_is_not_empty() {
+        // Given
+        let state = GameState::new();
+
+        // Then
+        assert!(state.board.is_empty_cell(Position { x: 3, y: 3 }));
+        assert!(!state.board.is_empty_cell(Position { x: 4, y: 3 }));
+    }
+
+    /// A cloned state is independent from the original
+    #[test]
+    fn cloned_state_is_independent() {
+        // Given
+        let mut original = GameState::new();
+        let snapshot = original.clone();
+
+        // When
+        original.switch_turn();
+        original.player_state_mut(Player::White).remove_piece(PieceKind::Rook);
+        original.board.set(
+            Position { x: 0, y: 0 },
+            Some(Piece::new(Player::White, PieceKind::Pawn)),
+        ).unwrap();
+
+        // Then
+        assert_ne!(original, snapshot);
+        assert_eq!(snapshot.current_player, Player::White);
+        assert!(snapshot.white.has_piece(PieceKind::Rook));
+        assert!(snapshot.board.is_empty_cell(Position { x: 0, y: 0 }));
     }
 }

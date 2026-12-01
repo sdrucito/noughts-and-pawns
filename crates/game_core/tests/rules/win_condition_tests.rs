@@ -7,6 +7,11 @@ mod win_condition_tests {
     use game_core::game::rules::{apply_move, check_win_condition, Move};
     use super::*;
 
+    /// Puts a piece directly on the board, bypassing the reserve (to build arbitrary positions)
+    fn put(state: &mut GameState, x: usize, y: usize, owner: Player, kind: PieceKind) {
+        state.board.set(Position { x, y }, Some(Piece::new(owner, kind))).unwrap();
+    }
+
     /// A player wins with four pieces aligned horizontally
     #[test]
     fn win_with_horizontal_line() {
@@ -15,14 +20,7 @@ mod win_condition_tests {
 
         // When
         for x in 0..4 {
-            state.board.set(
-                Position { x, y: 0 },
-                Some(Piece {
-                    owner: Player::White,
-                    kind: PieceKind::Pawn,
-                    pawn_dir: None,
-                }),
-            );
+            put(&mut state, x, 0, Player::White, PieceKind::Pawn);
         }
 
         // Then
@@ -37,14 +35,7 @@ mod win_condition_tests {
 
         // When
         for y in 0..4 {
-            state.board.set(
-                Position { x: 1, y },
-                Some(Piece {
-                    owner: Player::White,
-                    kind: PieceKind::Pawn,
-                    pawn_dir: None,
-                }),
-            );
+            put(&mut state, 1, y, Player::White, PieceKind::Pawn);
         }
 
         // Then
@@ -59,14 +50,7 @@ mod win_condition_tests {
 
         // When
         for i in 0..4 {
-            state.board.set(
-                Position { x: i, y: i },
-                Some(Piece {
-                    owner: Player::White,
-                    kind: PieceKind::Pawn,
-                    pawn_dir: None,
-                }),
-            );
+            put(&mut state, i, i, Player::White, PieceKind::Pawn);
         }
 
         // Then
@@ -81,14 +65,7 @@ mod win_condition_tests {
 
         // When
         for i in 0..4 {
-            state.board.set(
-                Position { x: 3 - i, y: i },
-                Some(Piece {
-                    owner: Player::White,
-                    kind: PieceKind::Pawn,
-                    pawn_dir: None,
-                }),
-            );
+            put(&mut state, 3 - i, i, Player::White, PieceKind::Pawn);
         }
 
         // Test
@@ -100,10 +77,10 @@ mod win_condition_tests {
     fn no_win_with_mixed_player_line() {
         let mut state = GameState::new();
 
-        state.board.set(Position { x: 0, y: 0 }, Some(Piece { owner: Player::White, kind: PieceKind::Pawn, pawn_dir: None }));
-        state.board.set(Position { x: 1, y: 0 }, Some(Piece { owner: Player::Black, kind: PieceKind::Pawn, pawn_dir: None }));
-        state.board.set(Position { x: 2, y: 0 }, Some(Piece { owner: Player::White, kind: PieceKind::Rook, pawn_dir: None }));
-        state.board.set(Position { x: 3, y: 0 }, Some(Piece { owner: Player::White, kind: PieceKind::Bishop, pawn_dir: None }));
+        put(&mut state, 0, 0, Player::White, PieceKind::Pawn);
+        put(&mut state, 1, 0, Player::Black, PieceKind::Pawn);
+        put(&mut state, 2, 0, Player::White, PieceKind::Rook);
+        put(&mut state, 3, 0, Player::White, PieceKind::Bishop);
 
         assert_eq!(check_win_condition(&state, Player::White), None);
     }

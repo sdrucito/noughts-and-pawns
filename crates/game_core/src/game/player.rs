@@ -1,12 +1,12 @@
 use crate::game::piece::PieceKind;
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub enum Player {
     White,
     Black,
 }
 impl Player {
-    pub fn opposite(self) -> Player { //TODO: check if necessary
+    pub fn opposite(self) -> Player {
         match self {
             Player::White => Player::Black,
             Player::Black => Player::White,
@@ -14,6 +14,7 @@ impl Player {
     }
 }
 
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub struct Reserve {
     pawn: bool,
     rook: bool,
@@ -56,6 +57,7 @@ impl Reserve {
     }
 }
 
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub struct PlayerState{
     color: Player,
     reserve: Reserve

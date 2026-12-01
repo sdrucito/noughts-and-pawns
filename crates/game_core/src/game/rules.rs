@@ -1,8 +1,9 @@
-use crate::game::piece::{PawnDirection, Piece, PieceKind};
+use crate::game::errors::MoveError;
 use crate::game::game_state::{BOARD_SIZE, GameState, Position};
+use crate::game::piece::{PawnDirection, Piece, PieceKind};
 use crate::game::player::Player;
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Move {
     PlacePiece {
         kind: PieceKind,
@@ -14,79 +15,72 @@ pub enum Move {
     }
 }
 
-pub fn apply_move(state: &mut GameState, mv: Move) -> Result<(), String> {
+pub fn apply_move(state: &mut GameState, mv: Move) -> Result<(), MoveError> {
+    if state.is_over() {
+        return Err(MoveError::GameOver);
+    }
+
     match mv {
         Move::PlacePiece { kind, position } => {
             if !position.is_valid() {
-                return Err("Target position is outside the board".to_string());
+                return Err(MoveError::OutOfBounds);
             }
             if !state.board.is_empty_cell(position) {
-                return Err("Target cell is not empty".to_string());
+                return Err(MoveError::CellNotEmpty);
             }
-            if !state.player_state_mut(state.current_player).has_piece(kind) {
-                return Err("That piece is not available in your reserve".to_string());
+            if !state.player_state(state.current_player).has_piece(kind) {
+                return Err(MoveError::PieceNotInReserve);
             }
 
-            let pawn_dir = if kind == PieceKind::Pawn {
-                Some(PawnDirection::Forward)
-            } else {
-                None
-            };
-
-            let mut piece = Piece {
-                owner: state.current_player,
-                kind,
-                pawn_dir,
-            };
-
+            let mut piece = Piece::new(state.current_player, kind);
             update_pawn_direction_at_edge(&mut piece, position);
-            
-            state.board.set(position, Some(piece));
 
+            state.board.set(position, Some(piece))?;
             state.player_state_mut(state.current_player).remove_piece(kind);
-
-            if let Some(winner) = check_win_condition(state, state.current_player) {
-                state.winner = Some(winner);
-            }
-
-            state.switch_turn();
-            Ok(())
         }
         Move::MovePiece { from, to } => {
             if !from.is_valid() || !to.is_valid() {
-                return Err("Source or target position is outside the board".to_string());
+                return Err(MoveError::OutOfBounds);
             }
             validate_move_piece(state, from, to)?;
 
-            let mut piece = state.board.get(from).unwrap();
-
-            if let Some(captured) = state.board.get(to) {
-                state.player_state_mut(captured.owner).add_piece(captured.kind);
-            }
+            let mut piece = state.board.get(from).ok_or(MoveError::NoPieceAtSource)?;
+            let captured = state.board.get(to);
 
             update_pawn_direction_at_edge(&mut piece, to);
 
-            state.board.set(from, None);
-            state.board.set(to, Some(piece));
+            state.board.set(from, None)?;
+            state.board.set(to, Some(piece))?;
 
-            if let Some(winner) = check_win_condition(state, state.current_player) {
-                state.winner = Some(winner);
+            if let Some(captured) = captured {
+                state.player_state_mut(captured.owner).add_piece(captured.kind);
             }
-
-            state.switch_turn();
-            Ok(())
         }
     }
+
+    end_turn(state);
+    Ok(())
 }
-fn validate_move_piece(state: &GameState, from: Position, to: Position) -> Result<(), String> {
-    let piece = state.board.get(from).ok_or("No piece at source position")?;
+
+/// Ends the turn of the player who just moved: if the move completes a line the game
+/// is over (and the turn is not passed), otherwise the turn goes to the opponent.
+fn end_turn(state: &mut GameState) {
+    if let Some(winner) = check_win_condition(state, state.current_player) {
+        state.winner = Some(winner);
+    } else {
+        state.switch_turn();
+    }
+}
+
+fn validate_move_piece(state: &GameState, from: Position, to: Position) -> Result<(), MoveError> {
+    let piece = state.board.get(from).ok_or(MoveError::NoPieceAtSource)?;
 
     if piece.owner != state.current_player {
-        return Err("You can only move your own pieces".to_string());
+        return Err(MoveError::NotYourPiece);
     }
 
     if from == to {
-        return Err("Source and destination are the same".to_string());
+        return Err(MoveError::SameSquare);
     }
 
     match piece.kind {
@@ -96,12 +90,12 @@ fn validate_move_piece(state: &GameState, from: Position, to: Position) -> Resul
         PieceKind::Pawn => validate_pawn_move(state, from, to)
     }
 }
-fn validate_rook_move(state: &GameState, from: Position, to: Position) -> Result<(), String> {
+fn validate_rook_move(state: &GameState, from: Position, to: Position) -> Result<(), MoveError> {
     let same_row = from.y == to.y;
     let same_col = from.x == to.x;
 
     if !same_row && !same_col {
-        return Err("Rook must move in straight lines".to_string());
+        return Err(MoveError::InvalidPattern(PieceKind::Rook));
     }
 
     let dx = (to.x as isize - from.x as isize).signum();
@@ -112,7 +106,7 @@ fn validate_rook_move(state: &GameState, from: Position, to: Position) -> Result
 
     while (x as usize, y as usize) != (to.x, to.y) {
         if state.board.get(Position { x: x as usize, y: y as usize }).is_some() {
-            return Err("Path is blocked".to_string());
+            return Err(MoveError::PathBlocked);
         }
         x += dx;
         y += dy;
@@ -120,19 +114,19 @@ fn validate_rook_move(state: &GameState, from: Position, to: Position) -> Result
 
     if let Some(dest_piece) = state.board.get(to) {
         if dest_piece.owner == state.current_player {
-            return Err("Cannot capture your own piece".to_string());
+            return Err(MoveError::CannotCaptureOwnPiece);
         }
     }
 
     Ok(())
 }
 
-fn validate_bishop_move(state: &GameState, from: Position, to: Position) -> Result<(), String> {
+fn validate_bishop_move(state: &GameState, from: Position, to: Position) -> Result<(), MoveError> {
     let dx = to.x as isize - from.x as isize;
     let dy = to.y as isize - from.y as isize;
 
     if dx.abs() != dy.abs() {
-        return Err("Bishop must move diagonally".to_string());
+        return Err(MoveError::InvalidPattern(PieceKind::Bishop));
     }
 
     let step_x = dx.signum();
@@ -143,7 +137,7 @@ fn validate_bishop_move(state: &GameState, from: Position, to: Position) -> Resu
 
     while (x as usize, y as usize) != (to.x, to.y) {
         if state.board.get(Position { x: x as usize, y: y as usize }).is_some() {
-            return Err("Path is blocked".to_string());
+            return Err(MoveError::PathBlocked);
         }
         x += step_x;
         y += step_y;
@@ -151,66 +145,66 @@ fn validate_bishop_move(state: &GameState, from: Position, to: Position) -> Resu
 
     if let Some(dest_piece) = state.board.get(to) {
         if dest_piece.owner == state.current_player {
-            return Err("Cannot capture your own piece".to_string());
+            return Err(MoveError::CannotCaptureOwnPiece);
         }
     }
 
     Ok(())
 }
-fn validate_knight_move(state: &GameState, from: Position, to: Position) -> Result<(), String> {
+fn validate_knight_move(state: &GameState, from: Position, to: Position) -> Result<(), MoveError> {
     let dx = (to.x as isize - from.x as isize).abs();
     let dy = (to.y as isize - from.y as isize).abs();
 
     let valid = (dx == 2 && dy == 1) || (dx == 1 && dy == 2);
     if !valid {
-        return Err("Knight must move in L shape".to_string());
+        return Err(MoveError::InvalidPattern(PieceKind::Knight));
     }
 
     if let Some(dest_piece) = state.board.get(to) {
         if dest_piece.owner == state.current_player {
-            return Err("Cannot capture your own piece".to_string());
+            return Err(MoveError::CannotCaptureOwnPiece);
         }
     }
 
     Ok(())
 }
 
-fn validate_pawn_move(state: &GameState, from: Position, to: Position) -> Result<(), String> {
-    let piece = state.board.get(from).unwrap();
+fn validate_pawn_move(state: &GameState, from: Position, to: Position) -> Result<(), MoveError> {
+    let piece = state.board.get(from).ok_or(MoveError::NoPieceAtSource)?;
 
     let dx = to.x as isize - from.x as isize;
     let dy = to.y as isize - from.y as isize;
 
-    let forward = pawn_forward_delta(&piece);
+    // A pawn without a direction is a malformed piece (see `Piece::new`): it cannot move.
+    let forward = pawn_forward_delta(&piece).ok_or(MoveError::InvalidPattern(PieceKind::Pawn))?;
 
     if dx == 0 && dy == forward {
         if state.board.get(to).is_some() {
-            return Err("Pawn cannot move forward into an occupied square".to_string());
+            return Err(MoveError::PawnBlocked);
         }
         return Ok(());
     }
 
     if dy == forward && dx.abs() == 1 {
-        return if let Some(dest_piece) = state.board.get(to) {
-            if dest_piece.owner == piece.owner {
-                return Err("Cannot capture your own piece".to_string());
-            }
-            Ok(())
-        } else {
-            Err("Pawn can only move diagonally when capturing".to_string())
+        return match state.board.get(to) {
+            Some(dest_piece) if dest_piece.owner == piece.owner => Err(MoveError::CannotCaptureOwnPiece),
+            Some(_) => Ok(()),
+            None => Err(MoveError::PawnDiagonalNeedsCapture),
         };
     }
 
-    Err("Invalid pawn move".to_string())
+    Err(MoveError::InvalidPattern(PieceKind::Pawn))
 }
 
-fn pawn_forward_delta(piece: &Piece) -> isize {
-    match (piece.owner, piece.pawn_dir.unwrap()) {
+/// Row delta of a pawn's forward step, or `None` if the pawn has no direction.
+fn pawn_forward_delta(piece: &Piece) -> Option<isize> {
+    let dir = piece.pawn_dir?;
+    Some(match (piece.owner, dir) {
         (Player::White, PawnDirection::Forward) => 1,
         (Player::White, PawnDirection::Backward) => -1,
         (Player::Black, PawnDirection::Forward) => -1,
         (Player::Black, PawnDirection::Backward) => 1,
-    }
+    })
 }
 
 pub fn check_win_condition(state: &GameState, player: Player) -> Option<Player> {
@@ -243,7 +237,7 @@ fn cell_belongs_to_player(state: &GameState, x: usize, y: usize, player: Player)
 }
 
 pub fn valid_moves_for(state: &GameState, position: Position) -> Vec<Position> {
-    if !position.is_valid() {
+    if state.is_over() || !position.is_valid() {
         return vec![];
     }
     let Some(piece) = state.board.get(position) else {
@@ -276,14 +270,13 @@ fn update_pawn_direction_at_edge(piece: &mut Piece, position: Position) {
     if piece.kind != PieceKind::Pawn {
         return;
     }
+    let Some(forward) = pawn_forward_delta(piece) else {
+        return;
+    };
 
-    let forward = pawn_forward_delta(piece);
     let next_y = position.y as isize + forward;
 
     if next_y < 0 || next_y >= BOARD_SIZE as isize {
-        piece.pawn_dir = Some(match piece.pawn_dir.unwrap() {
-            PawnDirection::Forward => PawnDirection::Backward,
-            PawnDirection::Backward => PawnDirection::Forward,
-        });
+        piece.pawn_dir = piece.pawn_dir.map(PawnDirection::reversed);
     }
 }
