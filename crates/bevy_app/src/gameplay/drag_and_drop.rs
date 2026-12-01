@@ -11,13 +11,11 @@ impl Plugin for DragAndDropPlugin {
     fn build(&self, app: &mut App) {
         app
             .init_resource::<DragState>()
-            .init_resource::<GameStateRes>()
-            .add_message::<GameOverEvent>()
             .add_systems(Update, (
                 select_piece,
                 drag_piece,
                 drop_piece
-            ).run_if(in_state(AppState::InGame)));
+            ).chain().run_if(in_state(AppState::InGame)));
     }
 }
 

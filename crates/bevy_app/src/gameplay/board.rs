@@ -1,6 +1,6 @@
 use bevy::camera::ScalingMode;
 use bevy::prelude::*;
-use super::super::shared::constants::{WINDOW_WIDTH, WINDOW_HEIGHT, BACKGROUND_Z, BOARD_SIZE};
+use super::super::shared::constants::{WINDOW_WIDTH, WINDOW_HEIGHT, BACKGROUND_Z, BOARD_PIXEL_SIZE};
 
 pub struct BoardPlugin;
 
@@ -39,7 +39,7 @@ fn setup_board(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.spawn((
         Sprite {
             image: board_handle,
-            custom_size: Some(Vec2::splat(BOARD_SIZE)),
+            custom_size: Some(Vec2::splat(BOARD_PIXEL_SIZE)),
             ..default()
         },
         Transform::from_xyz(0.0, 0.0, 0.0),

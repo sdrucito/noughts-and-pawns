@@ -22,6 +22,8 @@ impl Plugin for UIButtonPlugin {
         app.add_systems(Update, update_button_visuals);
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))] //TODO: non dovrebbe comparire il quit nella build su web, da controllare
 pub fn spawn_text_button<T: Component>(
     parent: &mut ChildSpawnerCommands, font: Handle<Font>, label: &str, button_type: T, node: Node,
     idle: &Handle<Image>, hover: &Handle<Image>, pressed: &Handle<Image>, text_style: ButtonTextStyle

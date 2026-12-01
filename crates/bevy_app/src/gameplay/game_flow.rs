@@ -32,9 +32,7 @@ impl Plugin for GamePlugin {
                 DragAndDropPlugin,
                 ValidMovesPlugin,
             ))
-            .insert_resource(GameStateRes {
-                state: GameState::new(),
-            })
+            .init_resource::<GameStateRes>().add_message::<GameOverEvent>()
             .add_systems(OnEnter(AppState::InGame), setup_game)
             .add_systems(OnExit(AppState::InGame), cleanup_game);
     }

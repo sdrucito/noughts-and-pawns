@@ -1,4 +1,3 @@
-use bevy::asset::ErasedAssetLoader;
 use bevy::prelude::*;
 use crate::AppState;
 use crate::shared::constants::{TEXT_COLOR1, TEXT_COLOR2};

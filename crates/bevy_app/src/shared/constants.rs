@@ -1,14 +1,15 @@
 use bevy::color::Color;
+use game_core::game::game_state::BOARD_SIZE as CORE_BOARD_SIZE;
 
-pub const APP_SIZE: u32= 640;
 pub const WINDOW_WIDTH: u32 = 960;
 pub const WINDOW_HEIGHT: u32 = 600;
-pub const GRID_NUMBER: u32 = 4;
+// Cells per side, taken from the core so view and rules cannot diverge.
+pub const GRID_NUMBER: u32 = CORE_BOARD_SIZE as u32;
 
 pub const CELL_SIZE: f32 = 64.0;
-pub const BOARD_SIZE: f32 = CELL_SIZE * GRID_NUMBER as f32;
+pub const BOARD_PIXEL_SIZE: f32 = CELL_SIZE * GRID_NUMBER as f32;
 
-pub const HALF_BOARD_SIZE: f32 = BOARD_SIZE / 2.0;
+pub const HALF_BOARD_PIXEL_SIZE: f32 = BOARD_PIXEL_SIZE / 2.0;
 
 pub const WHITE_RESERVE_X: f32 = -192.0;
 pub const BLACK_RESERVE_X: f32 = 192.0;
@@ -17,9 +18,6 @@ pub const PIECE_Z:f32 = 10.0;
 pub const DRAGGING_PIECE_Z: f32 = PIECE_Z + 1.0;
 pub const HIGHLIGHT_Z:f32 = 5.0;
 
-
-pub const BLACK_QUAD: Color = Color::srgb(0.9, 0.9, 0.9);
-pub const WHITE_QUAD: Color = Color::srgb(0.7, 0.7, 0.7);
 pub const HIGHLIGHT_CELL: Color = Color::srgba(1.0, 1.0, 0.0, 0.5);
 pub const MOVE_INDICATOR_Z: f32 = PIECE_Z - 1.0;
 pub const MOVE_INDICATOR_SIZE: f32 = 28.0;

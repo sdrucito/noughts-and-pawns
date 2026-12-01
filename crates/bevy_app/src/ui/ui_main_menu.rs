@@ -103,6 +103,7 @@ fn menu_buttons(
     mut next_state: ResMut<NextState<AppState>>,
     mut commands: Commands,
     asset_server: Res<AssetServer>,
+    mut app_exit: MessageWriter<AppExit>,
 ) {
     for (interaction, button_type) in &interaction_query {
         if *interaction != Interaction::Pressed {
@@ -117,7 +118,7 @@ fn menu_buttons(
                 spawn_toast(&mut commands, &asset_server, "Options not implemented yet", 1.5, 0.8, );
             }
             MainMenuButton::Quit => {
-                std::process::exit(0);
+                app_exit.write(AppExit::Success);
             }
         }
     }
