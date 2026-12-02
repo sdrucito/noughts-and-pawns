@@ -2,7 +2,7 @@ use bevy::color::Color;
 use game_core::game::game_state::BOARD_SIZE as CORE_BOARD_SIZE;
 
 pub const WINDOW_WIDTH: u32 = 960;
-pub const WINDOW_HEIGHT: u32 = 600;
+pub const WINDOW_HEIGHT: u32 = 640;
 // Cells per side, taken from the core so view and rules cannot diverge.
 pub const GRID_NUMBER: u32 = CORE_BOARD_SIZE as u32;
 
@@ -31,3 +31,9 @@ pub const PRESSED_BUTTON_COLOR: Color = Color::srgb(0.2, 0.6, 0.9);
 pub const TEXT_COLOR1: Color  = Color::srgb_u8(251, 246, 232);
 pub const TEXT_COLOR2: Color  = Color::srgb_u8(43, 29, 18);
 
+// Cartoon UI palette (from the "Mockup menù" canvas)
+pub const UI_OUTLINE: Color = Color::srgb_u8(0x2B, 0x1D, 0x12);
+pub const UI_CREAM: Color = Color::srgb_u8(0xF2, 0xEB, 0xD9);
+pub const UI_PANEL: Color = Color::srgb_u8(0xFB, 0xF6, 0xE8);
+pub const UI_BROWN: Color = Color::srgb_u8(0x8C, 0x5F, 0x3E);
+pub const UI_MUTED: Color = Color::srgb_u8(0x6B, 0x4A, 0x30);

@@ -1,9 +1,9 @@
 use bevy::prelude::*;
 use crate::AppState;
-use crate::shared::constants::{TEXT_COLOR1, TEXT_COLOR2};
-use super::super::shared::constants::{HOVERED_BUTTON_COLOR, NORMAL_BUTTON_COLOR, PRESSED_BUTTON_COLOR};
+use crate::shared::constants::{UI_BROWN, UI_CREAM, UI_MUTED, UI_OUTLINE, UI_PANEL};
 use crate::ui::ui_toasts::{spawn_toast, update_toasts};
-use crate::ui::ui_button::{spawn_text_button, ButtonTextStyle};
+use crate::ui::ui_button::{spawn_arrow_button, spawn_cartoon_button, CartoonButtonKind};
+use crate::ui::ui_panel::spawn_cartoon_panel;
 
 pub struct PlayMenuPlugin;
 
@@ -36,9 +36,16 @@ struct PlayAsBlackCheckbox {
 struct CheckboxSquare;
 
 #[derive(Component)]
-struct TimerSelector {
+struct TimerLabel {
     index: usize,
 }
+
+#[derive(Component)]
+enum TimerArrow {
+    Previous,
+    Next,
+}
+
 const TIMER_VALUES: [&str; 5] = [
     "No Timer",
     "15 seconds",
@@ -46,28 +53,12 @@ const TIMER_VALUES: [&str; 5] = [
     "60 seconds",
     "120 seconds",
 ];
+const BUTTON_SIZE: Vec2 = Vec2::new(320.0, 68.0);
+const BUTTON_FONT_SIZE: f32 = 30.0;
+
 fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
-    let heading_font = asset_server.load("fonts/Jacquard12-Regular.ttf");
-    let simple_font = asset_server.load("fonts/Fredoka-Bold.ttf");
-
-    let dark_button_idle   = asset_server.load("ui/Button_idle.png");
-    let dark_button_hover  = asset_server.load("ui/Button_hover.png");
-    let dark_button_pressed = asset_server.load("ui/Button_press.png");
-
-    let light_button_idle   = asset_server.load("ui/light_Button_idle.png");
-    let light_button_hover  = asset_server.load("ui/light_Button_hover.png");
-    let light_button_pressed = asset_server.load("ui/light_Button_press.png");
-
-    let button_text_style1 = ButtonTextStyle {
-        font_size: 30.0,
-        color: TEXT_COLOR1,
-        text_shadow: None,
-    };
-    let button_text_style2 = ButtonTextStyle {
-        font_size: 30.0,
-        color: TEXT_COLOR2,
-        text_shadow: None,
-    };
+    let font = asset_server.load("fonts/Fredoka-Bold.ttf");
+    let background = asset_server.load("ui/menu_background.png");
 
     commands
         .spawn((
@@ -77,173 +68,147 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(20.0),
+                row_gap: Val::Px(22.0),
                 ..default()
             },
-            BackgroundColor(Color::BLACK),
+            BackgroundColor(UI_CREAM), // shown only if the image is missing
+            ImageNode::new(background),
             PlayMenu,
         ))
         .with_children(|parent| {
-            // Heading
-            parent.spawn((
-                Text::new("Play"),
-                TextFont {
-                    font: heading_font.clone(),
-                    font_size: 60.0,
-                    ..default()
-                },
-                TextColor(Color::WHITE),
-            ));
-
-            // Timer selector
-            parent
-                .spawn((
-                    Button,
-                    Node {
-                        width: Val::Px(192.0),
-                        height: Val::Px(50.0),
-                        justify_content: JustifyContent::SpaceBetween,
-                        align_items: AlignItems::Center,
-                        padding: UiRect::horizontal(Val::Px(12.0)),
+            spawn_cartoon_panel(parent, BUTTON_SIZE.x, |panel| {
+                // Heading
+                panel.spawn((
+                    Text::new("Play"),
+                    TextFont {
+                        font: font.clone(),
+                        font_size: 40.0,
                         ..default()
                     },
-                    BackgroundColor(Color::NONE),
-                    TimerSelector { index: 0 },
-                ))
-                .with_children(|parent| {
-                    parent.spawn((
-                        Text::new("<"),
-                        TextFont {
-                            font: simple_font.clone(),
-                            font_size: 24.0,
-                            ..default()
-                        },
-                        TextColor(Color::WHITE),
-                    ));
+                    TextColor(UI_OUTLINE),
+                ));
 
-                    parent.spawn((
-                        Text::new(TIMER_VALUES[0]),
-                        TextFont {
-                            font: simple_font.clone(),
-                            font_size: 24.0,
-                            ..default()
-                        },
-                        TextColor(Color::WHITE),
-                    ));
+                // Timer
+                panel
+                    .spawn(Node {
+                        width: Val::Px(BUTTON_SIZE.x),
+                        flex_direction: FlexDirection::Column,
+                        row_gap: Val::Px(8.0),
+                        ..default()
+                    })
+                    .with_children(|timer| {
+                        timer.spawn((
+                            Text::new("TIMER"),
+                            TextFont {
+                                font: font.clone(),
+                                font_size: 16.0,
+                                ..default()
+                            },
+                            TextColor(UI_MUTED),
+                        ));
 
-                    parent.spawn((
-                        Text::new(">"),
-                        TextFont {
-                            font: simple_font.clone(),
-                            font_size: 24.0,
-                            ..default()
-                        },
-                        TextColor(Color::WHITE),
-                    ));
-                });
+                        timer
+                            .spawn((
+                                Node {
+                                    width: Val::Percent(100.0),
+                                    height: Val::Px(64.0),
+                                    justify_content: JustifyContent::SpaceBetween,
+                                    align_items: AlignItems::Center,
+                                    padding: UiRect::horizontal(Val::Px(8.0)),
+                                    border: UiRect::all(Val::Px(4.0)),
+                                    border_radius: BorderRadius::all(Val::Px(20.0)),
+                                    ..default()
+                                },
+                                BackgroundColor(UI_CREAM),
+                                BorderColor::all(UI_OUTLINE),
+                            ))
+                            .with_children(|selector| {
+                                spawn_arrow_button(selector, font.clone(), "<", TimerArrow::Previous);
 
-            // Two Players
-            spawn_text_button(parent, simple_font.clone(), "Two Players", PlayMenuButton::VsPlayer,
-                Node {
-                    width: Val::Px(256.0),
-                    height: Val::Px(64.0),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
-                &dark_button_idle, &dark_button_hover, &dark_button_pressed, button_text_style1.clone()
-            );
+                                selector.spawn((
+                                    Text::new(TIMER_VALUES[0]),
+                                    TextFont {
+                                        font: font.clone(),
+                                        font_size: 28.0,
+                                        ..default()
+                                    },
+                                    TextColor(UI_OUTLINE),
+                                    TimerLabel { index: 0 },
+                                ));
 
-            // Single Player
-            spawn_text_button(parent, simple_font.clone(), "Single Player", PlayMenuButton::VsAI,
-                Node {
-                    width: Val::Px(256.0),
-                    height: Val::Px(64.0),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
-                &dark_button_idle, &dark_button_hover, &dark_button_pressed, button_text_style1.clone()
-            );
+                                spawn_arrow_button(selector, font.clone(), ">", TimerArrow::Next);
+                            });
+                    });
 
-            // Play as Black option
-            parent
-                .spawn(Node {
-                    width: Val::Px(256.0),
-                    height: Val::Px(32.0),
-                    flex_direction: FlexDirection::Row,
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    column_gap: Val::Px(8.0),
-                    ..default()
-                })
-                .with_children(|parent| {
-                    parent.spawn((
-                        Button,
-                        Node {
-                            width: Val::Px(16.0),
-                            height: Val::Px(16.0),
-                            ..default()
-                        },
-                        BackgroundColor(Color::srgb(0.1, 0.1, 0.1)),
-                        PlayAsBlackCheckbox { enabled: false },
-                        CheckboxSquare,
-                    ));
+                // Two Players
+                spawn_cartoon_button(panel, font.clone(), "Two Players", PlayMenuButton::VsPlayer,
+                    CartoonButtonKind::Primary, BUTTON_SIZE, BUTTON_FONT_SIZE);
 
-                    parent.spawn((
-                        Text::new("Play as Black"),
-                        TextFont {
-                            font: simple_font.clone(),
-                            font_size: 18.0,
-                            ..default()
-                        },
-                        TextColor(Color::WHITE),
-                    ));
-                });
+                // Single Player
+                panel
+                    .spawn(Node {
+                        flex_direction: FlexDirection::Column,
+                        align_items: AlignItems::Center,
+                        row_gap: Val::Px(14.0),
+                        ..default()
+                    })
+                    .with_children(|group| {
+                        spawn_cartoon_button(group, font.clone(), "Single Player", PlayMenuButton::VsAI,
+                            CartoonButtonKind::Primary, BUTTON_SIZE, BUTTON_FONT_SIZE);
 
-            // Back
-            spawn_text_button(parent, simple_font.clone(), "Back", PlayMenuButton::Back,
-                Node {
-                    width: Val::Px(256.0),
-                    height: Val::Px(64.0),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    margin: UiRect::top(Val::Px(8.0)),
-                    ..default()
-                },
-                &light_button_idle, &light_button_hover, &light_button_pressed, button_text_style2
-            );
+                        // Play as Black option
+                        group
+                            .spawn(Node {
+                                flex_direction: FlexDirection::Row,
+                                justify_content: JustifyContent::Center,
+                                align_items: AlignItems::Center,
+                                column_gap: Val::Px(12.0),
+                                ..default()
+                            })
+                            .with_children(|row| {
+                                row.spawn((
+                                    Button,
+                                    Node {
+                                        width: Val::Px(26.0),
+                                        height: Val::Px(26.0),
+                                        border: UiRect::all(Val::Px(3.0)),
+                                        border_radius: BorderRadius::all(Val::Px(6.0)),
+                                        ..default()
+                                    },
+                                    BackgroundColor(UI_PANEL),
+                                    BorderColor::all(UI_OUTLINE),
+                                    PlayAsBlackCheckbox { enabled: false },
+                                    CheckboxSquare,
+                                ));
+
+                                row.spawn((
+                                    Text::new("Play as Black"),
+                                    TextFont {
+                                        font: font.clone(),
+                                        font_size: 22.0,
+                                        ..default()
+                                    },
+                                    TextColor(UI_OUTLINE),
+                                ));
+                            });
+                    });
+
+                // Back
+                spawn_cartoon_button(panel, font.clone(), "Back", PlayMenuButton::Back,
+                    CartoonButtonKind::Secondary, BUTTON_SIZE, BUTTON_FONT_SIZE);
+            });
         });
 }
 
 fn play_menu_interactions(
-        mut button_query: Query<
-            (
-                &Interaction,
-                Option<&mut BackgroundColor>,
-                Option<&PlayMenuButton>,
-                Option<&mut PlayAsBlackCheckbox>,
-                Option<&mut TimerSelector>,
-                Option<&Children>,
-            ),
-            (Changed<Interaction>, With<Button>),
-        >,
-        mut text_query: Query<&mut Text>,
-        mut next_state: ResMut<NextState<AppState>>,
-        mut commands: Commands,
-        asset_server: Res<AssetServer>,
-    ) {
-        for (interaction, bg_color, play_button, checkbox, timer_selector, children)
+        mut button_query: Query<(&Interaction, Option<&PlayMenuButton>, Option<&mut PlayAsBlackCheckbox>, Option<&TimerArrow>,),
+            (Changed<Interaction>, With<Button>)>,
+        mut timer_label: Query<(&mut TimerLabel, &mut Text)>, mut next_state: ResMut<NextState<AppState>>,
+        mut commands: Commands, asset_server: Res<AssetServer>) {
+
+        for (interaction, play_button, checkbox, timer_arrow)
         in &mut button_query
         {
-            if let Some(mut bg_color) = bg_color {
-                *bg_color = match *interaction {
-                    Interaction::Pressed => BackgroundColor(PRESSED_BUTTON_COLOR),
-                    Interaction::Hovered => BackgroundColor(HOVERED_BUTTON_COLOR),
-                    Interaction::None => BackgroundColor(NORMAL_BUTTON_COLOR),
-                };
-            }
-
             if *interaction != Interaction::Pressed {
                 continue;
             }
@@ -271,18 +236,16 @@ fn play_menu_interactions(
             continue;
         }
 
-        if let Some(mut selector) = timer_selector {
-            selector.index = (selector.index + 1) % TIMER_VALUES.len();
-            let label_text = TIMER_VALUES[selector.index];
-
-            if let Some(children) = children {
-                if let Some(&label_entity) = children.get(1) {
-                    if let Ok(mut text) = text_query.get_mut(label_entity) {
-                        *text = Text::new(label_text);
-                    }
-                }
+        if let Some(arrow) = timer_arrow {
+            let count = TIMER_VALUES.len();
+            for (mut label, mut text) in &mut timer_label {
+                label.index = match arrow {
+                    TimerArrow::Next => (label.index + 1) % count,
+                    TimerArrow::Previous => (label.index + count - 1) % count,
+                };
+                *text = Text::new(TIMER_VALUES[label.index]);
+                info!("Timer set to: {}", TIMER_VALUES[label.index]);
             }
-            info!("Timer set to: {}", label_text);
         }
     }
 }
@@ -291,16 +254,13 @@ fn update_checkbox_visuals(
         With<CheckboxSquare>>) {
     for (checkbox, mut bg) in &mut query {
         *bg = if checkbox.enabled {
-            BackgroundColor(Color::WHITE)
+            BackgroundColor(UI_BROWN)
         } else {
-            BackgroundColor(Color::srgb(0.1,0.1,0.1))
+            BackgroundColor(UI_PANEL)
         };
     }
 }
-fn cleanup_play_menu(
-    mut commands: Commands,
-    query: Query<Entity, With<PlayMenu>>,
-) {
+fn cleanup_play_menu(mut commands: Commands, query: Query<Entity, With<PlayMenu>>) {
     for entity in &query {
         commands.entity(entity).despawn();
     }

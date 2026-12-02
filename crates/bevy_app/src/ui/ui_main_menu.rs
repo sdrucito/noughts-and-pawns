@@ -1,8 +1,9 @@
 use bevy::prelude::*;
 use crate::AppState;
-use crate::shared::constants::{TEXT_COLOR1, TEXT_COLOR2};
+use crate::shared::constants::{UI_BROWN, UI_CREAM, UI_OUTLINE};
 use crate::ui::ui_toasts::{spawn_toast, update_toasts};
-use crate::ui::ui_button::{spawn_text_button, ButtonTextStyle};
+use crate::ui::ui_button::{spawn_cartoon_button, CartoonButtonKind};
+use crate::ui::ui_title::spawn_cartoon_title;
 pub struct MainMenuPlugin;
 impl Plugin for MainMenuPlugin {
     fn build(&self, app: &mut App) {
@@ -22,35 +23,10 @@ enum MainMenuButton {
     Quit,
 }
 fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
-
-    let heading_font = asset_server.load("fonts/Jacquard12-Regular.ttf");
     let simple_font = asset_server.load("fonts/Fredoka-Bold.ttf");
+    let background = asset_server.load("ui/menu_background.png");
 
-    let dark_button_idle   = asset_server.load("ui/Button_idle.png");
-    let dark_button_hover  = asset_server.load("ui/Button_hover.png");
-    let dark_button_pressed = asset_server.load("ui/Button_press.png");
-
-    let light_button_idle   = asset_server.load("ui/light_Button_idle.png");
-    let light_button_hover  = asset_server.load("ui/light_Button_hover.png");
-    let light_button_pressed = asset_server.load("ui/light_Button_press.png");
-
-    let bg= asset_server.load("ui/Background.png");
-    let button_text_style1 = ButtonTextStyle {
-        font_size: 30.0,
-        color: TEXT_COLOR1,
-        text_shadow: Some(TextShadow {
-            offset: Vec2::new(2.0, 2.0),
-            ..default()
-        }),
-    };
-    let button_text_style2 = ButtonTextStyle {
-        font_size: 30.0,
-        color: TEXT_COLOR2,
-        text_shadow: Some(TextShadow {
-            offset: Vec2::new(2.0, 2.0),
-            ..default()
-        }),
-    };
+    let button_size = Vec2::new(320.0, 68.0);
 
     commands.spawn((
         Node {
@@ -59,51 +35,37 @@ fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             flex_direction: FlexDirection::Column,
-            row_gap: Val::Px(16.0),
+            row_gap: Val::Px(48.0),
             ..default()
         },
-        //BackgroundColor(Color::srgb_u8(67,78,102)),
-        ImageNode::new(bg.clone()),
+        BackgroundColor(UI_CREAM),
+        ImageNode::new(background),
         MainMenu,
     ))
         .with_children(|parent| {
-            parent.spawn((
-                Text::new("Noughts & Pawns"),
-                TextFont {
-                    font: heading_font.clone(),
-                    font_size: 60.0,
-                    ..default()
-                },
-                TextColor(TEXT_COLOR2),
-                TextShadow::default(),
-            ));
+            spawn_cartoon_title(parent, simple_font.clone(), "Noughts&Pawns", 80.0);
 
-            spawn_text_button(parent, simple_font.clone(), "Play", MainMenuButton::Play, main_menu_button_node(),
-                &dark_button_idle, &dark_button_hover, &dark_button_pressed, button_text_style1.clone());
-            spawn_text_button(parent, simple_font.clone(), "Options", MainMenuButton::Options, main_menu_button_node(),
-                &light_button_idle, &light_button_hover, &light_button_pressed, button_text_style2.clone());
-            spawn_text_button(parent, simple_font.clone(), "Quit", MainMenuButton::Quit, main_menu_button_node(),
-                &light_button_idle, &light_button_hover, &light_button_pressed, button_text_style2);
+            parent
+                .spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(22.0),
+                    ..default()
+                })
+                .with_children(|nav| {
+                    spawn_cartoon_button(nav, simple_font.clone(), "Play", MainMenuButton::Play,
+                        CartoonButtonKind::Primary, button_size, 30.0);
+                    spawn_cartoon_button(nav, simple_font.clone(), "Options", MainMenuButton::Options,
+                        CartoonButtonKind::Secondary, button_size, 30.0);
+                    // No "Quit" on web: there is no program to close, the player just closes the tab.
+                    #[cfg(not(target_arch = "wasm32"))]
+                    spawn_cartoon_button(nav, simple_font.clone(), "Quit", MainMenuButton::Quit,
+                        CartoonButtonKind::Secondary, button_size, 30.0);
+                });
         });
 }
 
-fn main_menu_button_node() -> Node {
-    Node {
-        width: Val::Px(192.0),
-        height: Val::Px(64.0),
-        margin: UiRect::all(Val::Px(30.0)),
-        justify_content: JustifyContent::Center,
-        align_items: AlignItems::Center,
-        ..default()
-    }
-}
-
-fn menu_buttons(
-    interaction_query: Query<(&Interaction, &MainMenuButton), (Changed<Interaction>, With<Button>)>,
-    mut next_state: ResMut<NextState<AppState>>,
-    mut commands: Commands,
-    asset_server: Res<AssetServer>,
-    mut app_exit: MessageWriter<AppExit>,
+fn menu_buttons(interaction_query: Query<(&Interaction, &MainMenuButton), (Changed<Interaction>, With<Button>)>,
+    mut next_state: ResMut<NextState<AppState>>, mut commands: Commands, asset_server: Res<AssetServer>, mut app_exit: MessageWriter<AppExit>,
 ) {
     for (interaction, button_type) in &interaction_query {
         if *interaction != Interaction::Pressed {
@@ -124,10 +86,7 @@ fn menu_buttons(
     }
 }
 
-fn cleanup_main_menu(
-    mut commands: Commands,
-    query: Query<Entity, With<MainMenu>>,
-) {
+fn cleanup_main_menu(mut commands: Commands, query: Query<Entity, With<MainMenu>>, ) {
     for entity in &query {
         commands.entity(entity).despawn();
     }
