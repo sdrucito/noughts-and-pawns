@@ -4,12 +4,14 @@ use crate::shared::constants::{UI_BROWN, UI_CREAM, UI_MUTED, UI_OUTLINE, UI_PANE
 use crate::ui::ui_toasts::{spawn_toast, update_toasts};
 use crate::ui::ui_button::{spawn_arrow_button, spawn_cartoon_button, CartoonButtonKind};
 use crate::ui::ui_panel::spawn_cartoon_panel;
+use crate::shared::game_settings::{GameMode, GameSettings, TIMER_OPTIONS};
 
 pub struct PlayMenuPlugin;
 
 impl Plugin for PlayMenuPlugin {
     fn build(&self, app: &mut App) {
         app
+            .init_resource::<GameSettings>()
             .add_systems(OnEnter(AppState::PlayMenu), setup_play_menu)
             .add_systems(Update,(play_menu_interactions, update_toasts, update_checkbox_visuals)
                 .run_if(in_state(AppState::PlayMenu)))
@@ -28,17 +30,13 @@ enum PlayMenuButton {
 }
 
 #[derive(Component)]
-struct PlayAsBlackCheckbox {
-    enabled: bool,
-}
+struct PlayAsBlackCheckbox;
 
 #[derive(Component)]
 struct CheckboxSquare;
 
 #[derive(Component)]
-struct TimerLabel {
-    index: usize,
-}
+struct TimerLabel;
 
 #[derive(Component)]
 enum TimerArrow {
@@ -46,17 +44,10 @@ enum TimerArrow {
     Next,
 }
 
-const TIMER_VALUES: [&str; 5] = [
-    "No Timer",
-    "15 seconds",
-    "30 seconds",
-    "60 seconds",
-    "120 seconds",
-];
 const BUTTON_SIZE: Vec2 = Vec2::new(320.0, 68.0);
 const BUTTON_FONT_SIZE: f32 = 30.0;
 
-fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
+fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, settings: Res<GameSettings>) {
     let font = asset_server.load("fonts/Fredoka-Bold.ttf");
     let background = asset_server.load("ui/menu_background.png");
 
@@ -126,14 +117,14 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                                 spawn_arrow_button(selector, font.clone(), "<", TimerArrow::Previous);
 
                                 selector.spawn((
-                                    Text::new(TIMER_VALUES[0]),
+                                    Text::new(settings.timer_label()),
                                     TextFont {
                                         font: font.clone(),
                                         font_size: 28.0,
                                         ..default()
                                     },
                                     TextColor(UI_OUTLINE),
-                                    TimerLabel { index: 0 },
+                                    TimerLabel,
                                 ));
 
                                 spawn_arrow_button(selector, font.clone(), ">", TimerArrow::Next);
@@ -177,7 +168,7 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                                     },
                                     BackgroundColor(UI_PANEL),
                                     BorderColor::all(UI_OUTLINE),
-                                    PlayAsBlackCheckbox { enabled: false },
+                                    PlayAsBlackCheckbox,
                                     CheckboxSquare,
                                 ));
 
@@ -201,27 +192,37 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
 }
 
 fn play_menu_interactions(
-        mut button_query: Query<(&Interaction, Option<&PlayMenuButton>, Option<&mut PlayAsBlackCheckbox>, Option<&TimerArrow>,),
-            (Changed<Interaction>, With<Button>)>,
-        mut timer_label: Query<(&mut TimerLabel, &mut Text)>, mut next_state: ResMut<NextState<AppState>>,
-        mut commands: Commands, asset_server: Res<AssetServer>) {
-
-        for (interaction, play_button, checkbox, timer_arrow)
-        in &mut button_query
-        {
-            if *interaction != Interaction::Pressed {
-                continue;
-            }
+    button_query: Query<
+        (
+            &Interaction,
+            Option<&PlayMenuButton>,
+            Option<&PlayAsBlackCheckbox>,
+            Option<&TimerArrow>,
+        ),
+        (Changed<Interaction>, With<Button>),
+    >,
+    mut timer_label: Query<&mut Text, With<TimerLabel>>,
+    mut settings: ResMut<GameSettings>,
+    mut next_state: ResMut<NextState<AppState>>,
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+) {
+    for (interaction, play_button, checkbox, timer_arrow) in &button_query {
+        if *interaction != Interaction::Pressed {
+            continue;
+        }
 
         if let Some(button_type) = play_button {
             match button_type {
                 PlayMenuButton::VsPlayer => {
-                    info!("Starting Player vs Player");
+                    settings.mode = GameMode::TwoPlayers;
+                    info!("Starting game: {:?}, timer: {:?}", settings.mode, settings.timer_seconds());
                     next_state.set(AppState::InGame);
                 }
                 PlayMenuButton::VsAI => {
-                    info!("Vs AI (not implemented yet)");
-                    spawn_toast(&mut commands, &asset_server,"AI not implemented yet",1.5,0.8);
+                    settings.mode = GameMode::VsAi;
+                    info!("Vs AI (not implemented yet), human plays black: {}", settings.human_plays_black);
+                    spawn_toast(&mut commands, &asset_server, "AI not implemented yet", 1.5, 0.8);
                 }
                 PlayMenuButton::Back => {
                     next_state.set(AppState::MainMenu);
@@ -230,30 +231,32 @@ fn play_menu_interactions(
             continue;
         }
 
-        if let Some(mut checkbox) = checkbox {
-            checkbox.enabled = !checkbox.enabled;
-            info!("Play as Black toggled: {}", checkbox.enabled);
+        if checkbox.is_some() {
+            settings.human_plays_black = !settings.human_plays_black;
+            info!("Play as Black toggled: {}", settings.human_plays_black);
             continue;
         }
 
         if let Some(arrow) = timer_arrow {
-            let count = TIMER_VALUES.len();
-            for (mut label, mut text) in &mut timer_label {
-                label.index = match arrow {
-                    TimerArrow::Next => (label.index + 1) % count,
-                    TimerArrow::Previous => (label.index + count - 1) % count,
-                };
-                *text = Text::new(TIMER_VALUES[label.index]);
-                info!("Timer set to: {}", TIMER_VALUES[label.index]);
+            let count = TIMER_OPTIONS.len();
+            settings.timer_index = match arrow {
+                TimerArrow::Next => (settings.timer_index + 1) % count,
+                TimerArrow::Previous => (settings.timer_index + count - 1) % count,
+            };
+            for mut text in &mut timer_label {
+                text.0 = settings.timer_label();
             }
+            info!("Timer set to: {}", settings.timer_label());
         }
     }
 }
+
 fn update_checkbox_visuals(
-    mut query: Query<(&PlayAsBlackCheckbox, &mut BackgroundColor),
-        With<CheckboxSquare>>) {
-    for (checkbox, mut bg) in &mut query {
-        *bg = if checkbox.enabled {
+    settings: Res<GameSettings>,
+    mut query: Query<&mut BackgroundColor, With<CheckboxSquare>>,
+) {
+    for mut bg in &mut query {
+        *bg = if settings.human_plays_black {
             BackgroundColor(UI_BROWN)
         } else {
             BackgroundColor(UI_PANEL)
