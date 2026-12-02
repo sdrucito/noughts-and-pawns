@@ -1,12 +1,14 @@
 use bevy::camera::ScalingMode;
 use bevy::prelude::*;
-use super::super::shared::constants::{WINDOW_WIDTH, WINDOW_HEIGHT, BACKGROUND_Z, BOARD_PIXEL_SIZE};
+use super::super::shared::constants::{WINDOW_WIDTH, WINDOW_HEIGHT, BACKGROUND_Z, BOARD_PIXEL_SIZE, UI_CREAM};
 
 pub struct BoardPlugin;
 
 impl Plugin for BoardPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, setup_board);
+        app
+            .insert_resource(ClearColor(UI_CREAM))
+            .add_systems(Startup, setup_board);
     }
 }
 fn setup_board(mut commands: Commands, asset_server: Res<AssetServer>) {
@@ -24,11 +26,14 @@ fn setup_board(mut commands: Commands, asset_server: Res<AssetServer>) {
         GlobalTransform::default(),
     ));
 
-    let bg_handle = asset_server.as_ref().load("Background.png");
-    //info!("Asset state: {:?}", asset_server.get_load_state(&bg_handle));
+    let bg_handle = asset_server.as_ref().load("ui/menu_background.png");
 
     commands.spawn((
-        Sprite::from_image(bg_handle),
+        Sprite {
+            image: bg_handle,
+            custom_size: Some(Vec2::new(WINDOW_WIDTH as f32, WINDOW_HEIGHT as f32)),
+            ..default()
+        },
         Transform::from_xyz(0., 0., BACKGROUND_Z),
         GlobalTransform::default(),
     ));
@@ -46,5 +51,3 @@ fn setup_board(mut commands: Commands, asset_server: Res<AssetServer>) {
         GlobalTransform::default(),
     ));
 }
-
-

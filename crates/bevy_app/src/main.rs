@@ -11,6 +11,8 @@ use crate::ui::ui_game_over::GameOverPlugin;
 use crate::ui::ui_main_menu::MainMenuPlugin;
 use crate::ui::ui_play_menu::PlayMenuPlugin;
 use crate::ui::ui_button::UIButtonPlugin;
+use crate::ui::ui_cartoon_button::CartoonButtonPlugin;
+use crate::ui::ui_hud::HudPlugin;
 
 #[derive(States, Debug, Clone, Copy, Eq, PartialEq, Hash, Default)]
 enum AppState {
@@ -41,6 +43,6 @@ fn main() {
         )
 
         .init_state::<AppState>()
-        .add_plugins((MainMenuPlugin, PlayMenuPlugin, UIButtonPlugin, GamePlugin, GameOverPlugin))
+        .add_plugins((MainMenuPlugin, PlayMenuPlugin, UIButtonPlugin, CartoonButtonPlugin, GamePlugin, GameOverPlugin, HudPlugin))
         .run();
 }

@@ -9,7 +9,7 @@ pub struct Toast {
 pub fn spawn_toast(commands: &mut Commands, asset_server: &AssetServer,
                    message: &str, hold: f32, fade: f32,
 ) {
-    let font = asset_server.load("fonts/rainyhearts-edit.otf");
+    let font = asset_server.load("fonts/MedodicaRegular.otf");
 
     commands
         .spawn((

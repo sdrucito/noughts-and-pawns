@@ -2,9 +2,13 @@ use bevy::prelude::*;
 use crate::AppState;
 use crate::shared::constants::{UI_BROWN, UI_CREAM, UI_MUTED, UI_OUTLINE, UI_PANEL};
 use crate::ui::ui_toasts::{spawn_toast, update_toasts};
-use crate::ui::ui_button::{spawn_arrow_button, spawn_cartoon_button, CartoonButtonKind};
+use crate::ui::ui_button::{ButtonClicked, ClickState};
+use crate::ui::ui_cartoon_button::{spawn_arrow_button, spawn_cartoon_button, CartoonButtonKind};
 use crate::ui::ui_panel::spawn_cartoon_panel;
 use crate::shared::game_settings::{GameMode, GameSettings, TIMER_OPTIONS};
+
+const BUTTON_SIZE: Vec2 = Vec2::new(320.0, 68.0);
+const BUTTON_FONT_SIZE: f32 = 30.0;
 
 pub struct PlayMenuPlugin;
 
@@ -21,31 +25,23 @@ impl Plugin for PlayMenuPlugin {
 
 #[derive(Component)]
 struct PlayMenu;
-
 #[derive(Component)]
 enum PlayMenuButton {
     VsPlayer,
     VsAI,
-    Back,
+    Back
 }
-
 #[derive(Component)]
 struct PlayAsBlackCheckbox;
-
 #[derive(Component)]
 struct CheckboxSquare;
-
 #[derive(Component)]
 struct TimerLabel;
-
 #[derive(Component)]
 enum TimerArrow {
     Previous,
-    Next,
+    Next
 }
-
-const BUTTON_SIZE: Vec2 = Vec2::new(320.0, 68.0);
-const BUTTON_FONT_SIZE: f32 = 30.0;
 
 fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, settings: Res<GameSettings>) {
     let font = asset_server.load("fonts/Fredoka-Bold.ttf");
@@ -97,7 +93,6 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, setti
                             },
                             TextColor(UI_MUTED),
                         ));
-
                         timer
                             .spawn((
                                 Node {
@@ -115,7 +110,6 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, setti
                             ))
                             .with_children(|selector| {
                                 spawn_arrow_button(selector, font.clone(), "<", TimerArrow::Previous);
-
                                 selector.spawn((
                                     Text::new(settings.timer_label()),
                                     TextFont {
@@ -126,7 +120,6 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, setti
                                     TextColor(UI_OUTLINE),
                                     TimerLabel,
                                 ));
-
                                 spawn_arrow_button(selector, font.clone(), ">", TimerArrow::Next);
                             });
                     });
@@ -162,15 +155,26 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, setti
                                     Node {
                                         width: Val::Px(26.0),
                                         height: Val::Px(26.0),
-                                        border: UiRect::all(Val::Px(3.0)),
+                                        padding: UiRect::all(Val::Px(3.0)),
                                         border_radius: BorderRadius::all(Val::Px(6.0)),
                                         ..default()
                                     },
-                                    BackgroundColor(UI_PANEL),
-                                    BorderColor::all(UI_OUTLINE),
+                                    BackgroundColor(UI_OUTLINE),
                                     PlayAsBlackCheckbox,
-                                    CheckboxSquare,
-                                ));
+                                    ClickState::default(),
+                                ))
+                                .with_children(|frame| {
+                                    frame.spawn((
+                                        Node {
+                                            width: Val::Percent(100.0),
+                                            height: Val::Percent(100.0),
+                                            border_radius: BorderRadius::all(Val::Px(3.0)),
+                                            ..default()
+                                        },
+                                        BackgroundColor(UI_PANEL),
+                                        CheckboxSquare,
+                                    ));
+                                });
 
                                 row.spawn((
                                     Text::new("Play as Black"),
@@ -191,28 +195,13 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, setti
         });
 }
 
-fn play_menu_interactions(
-    button_query: Query<
-        (
-            &Interaction,
-            Option<&PlayMenuButton>,
-            Option<&PlayAsBlackCheckbox>,
-            Option<&TimerArrow>,
-        ),
-        (Changed<Interaction>, With<Button>),
-    >,
-    mut timer_label: Query<&mut Text, With<TimerLabel>>,
-    mut settings: ResMut<GameSettings>,
-    mut next_state: ResMut<NextState<AppState>>,
-    mut commands: Commands,
-    asset_server: Res<AssetServer>,
-) {
-    for (interaction, play_button, checkbox, timer_arrow) in &button_query {
-        if *interaction != Interaction::Pressed {
-            continue;
-        }
+fn play_menu_interactions(mut clicks: MessageReader<ButtonClicked>, play_buttons: Query<&PlayMenuButton>,
+    checkboxes: Query<(), With<PlayAsBlackCheckbox>>, arrows: Query<&TimerArrow>, mut timer_label: Query<&mut Text, With<TimerLabel>>,
+    mut settings: ResMut<GameSettings>, mut next_state: ResMut<NextState<AppState>>, mut commands: Commands, asset_server: Res<AssetServer>) {
+    for click in clicks.read() {
+        let entity = click.0;
 
-        if let Some(button_type) = play_button {
+        if let Ok(button_type) = play_buttons.get(entity) {
             match button_type {
                 PlayMenuButton::VsPlayer => {
                     settings.mode = GameMode::TwoPlayers;
@@ -231,13 +220,13 @@ fn play_menu_interactions(
             continue;
         }
 
-        if checkbox.is_some() {
+        if checkboxes.contains(entity) {
             settings.human_plays_black = !settings.human_plays_black;
             info!("Play as Black toggled: {}", settings.human_plays_black);
             continue;
         }
 
-        if let Some(arrow) = timer_arrow {
+        if let Ok(arrow) = arrows.get(entity) {
             let count = TIMER_OPTIONS.len();
             settings.timer_index = match arrow {
                 TimerArrow::Next => (settings.timer_index + 1) % count,
