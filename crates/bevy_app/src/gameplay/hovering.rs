@@ -5,12 +5,16 @@ use super::super::shared::utils::{cell_to_world, cursor_to_world, world_to_cell}
 use crate::gameplay::pieces::{BoardPosition, PieceVisual};
 use crate::gameplay::game_flow::GameStateRes;
 use crate::AppState;
+use crate::shared::game_overlay::GameOverlay;
 
 pub struct HighlightPlugin;
 impl Plugin for HighlightPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, setup_highlight);
-        app.add_systems(Update, update_highlight.run_if(in_state(AppState::InGame)));
+        app.add_systems(Update, update_highlight
+            .run_if(in_state(AppState::InGame).and(in_state(GameOverlay::None))));
+        app.add_systems(OnExit(AppState::InGame), hide_highlight);
+        app.add_systems(OnExit(GameOverlay::None), hide_highlight);
     }
 }
 
@@ -49,13 +53,22 @@ fn update_highlight(
     *visibility = Visibility::Hidden;
 }
 
+fn hide_highlight(mut highlight_q: Query<&mut Visibility, With<CellHighlight>>) {
+    for mut visibility in &mut highlight_q {
+        *visibility = Visibility::Hidden;
+    }
+}
+
 pub struct ValidMovesPlugin;
 
 impl Plugin for ValidMovesPlugin {
     fn build(&self, app: &mut App) {
         app
             .init_resource::<ValidMovesState>()
-            .add_systems(Update, show_valid_moves.run_if(in_state(AppState::InGame)));
+            .add_systems(Update, show_valid_moves
+                .run_if(in_state(AppState::InGame).and(in_state(GameOverlay::None))))
+            .add_systems(OnExit(AppState::InGame), clear_move_indicators)
+            .add_systems(OnExit(GameOverlay::None), clear_move_indicators);
     }
 }
 #[derive(Component)]
@@ -147,3 +160,9 @@ fn show_valid_moves(
 
 }
 
+fn clear_move_indicators(mut commands: Commands, indicators: Query<Entity, With<MoveIndicator>>, mut valid_moves_state: ResMut<ValidMovesState>, ) {
+    for entity in &indicators {
+        commands.entity(entity).despawn();
+    }
+    valid_moves_state.hovered_piece = None;
+}

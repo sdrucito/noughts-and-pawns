@@ -27,8 +27,8 @@ pub struct PiecesPlugin;
 impl Plugin for PiecesPlugin {
     fn build(&self, app: &mut App) {
         app
-            .add_systems(OnEnter(AppState::InGame), spawn_reserve_pieces)
-            .add_systems(OnExit(AppState::InGame), despawn_pieces);
+            .add_systems(OnEnter(AppState::InGame), (despawn_pieces, spawn_reserve_pieces).chain())
+            .add_systems(OnEnter(AppState::MainMenu), despawn_pieces);
     }
 }
 

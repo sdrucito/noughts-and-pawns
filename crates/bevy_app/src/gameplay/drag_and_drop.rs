@@ -6,6 +6,7 @@ use super::super::shared::utils::{cell_to_world, cursor_to_world, world_to_cell}
 use crate::gameplay::pieces::{reserve_position, BoardPosition, PieceVisual};
 use crate::gameplay::game_flow::{GameOverEvent, GameStateRes};
 use crate::AppState;
+use crate::shared::game_overlay::GameOverlay;
 pub struct DragAndDropPlugin;
 impl Plugin for DragAndDropPlugin {
     fn build(&self, app: &mut App) {
@@ -15,7 +16,8 @@ impl Plugin for DragAndDropPlugin {
                 select_piece,
                 drag_piece,
                 drop_piece
-            ).chain().run_if(in_state(AppState::InGame)));
+            ).chain().run_if(in_state(AppState::InGame).and(in_state(GameOverlay::None))))
+            .add_systems(OnExit(GameOverlay::None), cancel_drag);
     }
 }
 
@@ -42,6 +44,10 @@ impl DragState {
         self.selected = None;
         self.original_position = None;
     }
+}
+
+fn cancel_drag(mut drag_state: ResMut<DragState>, mut pieces: Query<(Entity, &mut Transform, &PieceVisual, Option<&mut BoardPosition>)>) {
+    drag_state.rollback_position(&mut pieces);
 }
 
 fn select_piece(
@@ -79,12 +85,7 @@ fn select_piece(
     }
 }
 
-fn drag_piece(
-    drag_state: Res<DragState>,
-    windows: Query<&Window>,
-    camera_q: Query<(&Camera, &GlobalTransform)>,
-    mut pieces: Query<&mut Transform, With<PieceVisual>>,
-) {
+fn drag_piece(drag_state: Res<DragState>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>, mut pieces: Query<&mut Transform, With<PieceVisual>>) {
     if let Some(entity) = drag_state.selected {
         if let Some(world) = cursor_to_world(&windows, &camera_q) {
             if let Ok(mut transform) = pieces.get_mut(entity) {
@@ -94,16 +95,9 @@ fn drag_piece(
         }
     }
 }
-fn drop_piece(
-    buttons: Res<ButtonInput<MouseButton>>,
-    windows: Query<&Window>,
-    camera_q: Query<(&Camera, &GlobalTransform)>,
-    mut commands: Commands,
-    mut pieces: Query<(Entity, &mut Transform, &PieceVisual, Option<&mut BoardPosition>)>,
-    mut drag_state: ResMut<DragState>,
-    mut game_state: ResMut<GameStateRes>,
-    mut game_over_writer: MessageWriter<GameOverEvent>
-) {
+fn drop_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>,
+    mut commands: Commands, mut pieces: Query<(Entity, &mut Transform, &PieceVisual, Option<&mut BoardPosition>)>,
+    mut drag_state: ResMut<DragState>, mut game_state: ResMut<GameStateRes>, mut game_over_writer: MessageWriter<GameOverEvent>) {
     // Mouse position checks
     if !buttons.just_released(MouseButton::Left) {
         return;
