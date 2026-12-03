@@ -7,6 +7,7 @@ use crate::gameplay::board::BoardPlugin;
 use crate::gameplay::drag_and_drop::DragAndDropPlugin;
 use crate::gameplay::hovering::{HighlightPlugin, ValidMovesPlugin};
 use crate::gameplay::pieces::PiecesPlugin;
+use crate::gameplay::turn_timer::TurnTimerPlugin;
 
 #[derive(Resource)]
 pub struct GameStateRes {
@@ -32,6 +33,7 @@ impl Plugin for GamePlugin {
                 HighlightPlugin,
                 DragAndDropPlugin,
                 ValidMovesPlugin,
+                TurnTimerPlugin,
             ))
             .init_resource::<GameStateRes>()
             .add_message::<GameOverEvent>()

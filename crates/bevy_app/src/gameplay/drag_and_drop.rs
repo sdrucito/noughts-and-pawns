@@ -81,13 +81,25 @@ fn select_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>,
     }
 }
 
-fn drag_piece(drag_state: Res<DragState>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>, mut pieces: Query<&mut Transform, With<PieceVisual>>) {
-    if let Some(entity) = drag_state.selected {
-        if let Some(world) = cursor_to_world(&windows, &camera_q) {
-            if let Ok(mut transform) = pieces.get_mut(entity) {
-                transform.translation.x = world.x;
-                transform.translation.y = world.y;
-            }
+fn drag_piece(mut drag_state: ResMut<DragState>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>,
+    mut pieces: Query<(Entity, &mut Transform, &PieceVisual, Option<&mut BoardPosition>)>, game_state: Res<GameStateRes>) {
+    let Some(entity) = drag_state.selected else {
+        return;
+    };
+
+    // The turn passed while the piece was in hand (the time ran out): it goes back.
+    let still_its_turn = pieces
+        .get_mut(entity)
+        .is_ok_and(|(_, _, visual, _)| visual.owner == game_state.state.current_player);
+    if !still_its_turn {
+        drag_state.rollback_position(&mut pieces);
+        return;
+    }
+
+    if let Some(world) = cursor_to_world(&windows, &camera_q) {
+        if let Ok((_, mut transform, _, _)) = pieces.get_mut(entity) {
+            transform.translation.x = world.x;
+            transform.translation.y = world.y;
         }
     }
 }
@@ -128,8 +140,7 @@ fn drop_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>, c
         })
         .map(|(e, _, _, _)| e);
 
-    // Get selected entity and release mutable borrow
-    let (visual_kind, _visual_owner, old_board_pos, _original_translation) = {
+    let (visual_kind, visual_owner, old_board_pos, _original_translation) = {
         let Ok((_, transform, visual, board_pos)) = pieces.get_mut(entity)
         else {
             drag_state.clear();
@@ -137,6 +148,12 @@ fn drop_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>, c
         };
         (visual.kind, visual.owner, board_pos.map(|p| (p.x, p.y)), transform.translation)
     };
+
+    // The turn passed while the piece was in hand (the time ran out)
+    if visual_owner != game_state.state.current_player {
+        drag_state.rollback_position(&mut pieces);
+        return;
+    }
 
     // Apply move
     let result = if let Some((old_x, old_y)) = old_board_pos {

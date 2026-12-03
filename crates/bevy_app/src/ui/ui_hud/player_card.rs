@@ -2,6 +2,7 @@ use bevy::prelude::*;
 use game_core::game::game_state::GameState;
 use game_core::game::player::Player;
 use crate::gameplay::game_flow::GameStateRes;
+use crate::gameplay::turn_timer::TurnTimer;
 use crate::shared::constants::{UI_CREAM, UI_MUTED, UI_OUTLINE, UI_PANEL};
 use crate::shared::game_settings::{GameMode, GameSettings};
 use crate::ui::ui_disc::{spawn_disc, DISC_BLACK, DISC_WHITE};
@@ -25,6 +26,9 @@ pub(super) struct CardLip(Player);
 
 #[derive(Component)]
 pub(super) struct CardStatus(Player);
+
+#[derive(Component)]
+pub(super) struct CardClock(Player);
 
 pub(super) fn spawn_player_card(hud: &mut ChildSpawnerCommands, font: Handle<Font>, settings: &GameSettings, player: Player) {
     let (left, right) = match player {
@@ -76,11 +80,10 @@ pub(super) fn spawn_player_card(hud: &mut ChildSpawnerCommands, font: Handle<Fon
         .with_children(|card| {
             spawn_avatar(card, player);
             spawn_texts(card, font.clone(), settings, player);
-            spawn_clock(card, font, settings);
+            spawn_clock(card, font, settings, player);
         });
     });
 }
-
 
 fn spawn_avatar(card: &mut ChildSpawnerCommands, player: Player) {
     let color = match player {
@@ -113,9 +116,9 @@ fn spawn_texts(card: &mut ChildSpawnerCommands, font: Handle<Font>, settings: &G
     });
 }
 
-fn spawn_clock(card: &mut ChildSpawnerCommands, font: Handle<Font>, settings: &GameSettings) {
+fn spawn_clock(card: &mut ChildSpawnerCommands, font: Handle<Font>, settings: &GameSettings, player: Player) {
     let (display, text) = match settings.timer_seconds() {
-        Some(seconds) => (Display::Flex, format!("{}:{:02}", seconds / 60, seconds % 60)),
+        Some(seconds) => (Display::Flex, clock_text(seconds)),
         None => (Display::None, String::new()),
     };
 
@@ -135,8 +138,13 @@ fn spawn_clock(card: &mut ChildSpawnerCommands, font: Handle<Font>, settings: &G
             Text::new(text),
             TextFont { font, font_size: 22.0, ..default() },
             TextColor(UI_OUTLINE),
+            CardClock(player),
         ));
     });
+}
+
+fn clock_text(seconds: u32) -> String {
+    format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
 fn player_name(settings: &GameSettings, player: Player) -> &'static str {
@@ -165,7 +173,7 @@ pub(super) fn update_cards(game: Res<GameStateRes>, mut cards: Query<(&PlayerCar
     mut lips: Query<(&CardLip, &mut BackgroundColor), Without<PlayerCard>>, mut statuses: Query<(&CardStatus, &mut Text)>, ) {
     let state = &game.state;
     let highlighted = state.winner.unwrap_or(state.current_player);
-    
+
     for (card, mut background) in &mut cards {
         let active = card.0 == highlighted;
         background.set_if_neq(BackgroundColor(if active { UI_PANEL } else { CARD_IDLE }));
@@ -176,9 +184,21 @@ pub(super) fn update_cards(game: Res<GameStateRes>, mut cards: Query<(&PlayerCar
     }
     for (status, mut text) in &mut statuses {
         let wanted = card_status(state, status.0);
-        // Compare first: writing the text every frame would make Bevy lay it out again.
         if text.0 != wanted {
             text.0 = wanted.to_string();
+        }
+    }
+}
+
+pub(super) fn update_clocks(game: Res<GameStateRes>, timer: Res<TurnTimer>, mut clocks: Query<(&CardClock, &mut Text)>) {
+    for (clock, mut text) in &mut clocks {
+        let Some(seconds) = timer.seconds_shown(clock.0, game.state.current_player) else {
+            continue;
+        };
+
+        let wanted = clock_text(seconds);
+        if text.0 != wanted {
+            text.0 = wanted;
         }
     }
 }
