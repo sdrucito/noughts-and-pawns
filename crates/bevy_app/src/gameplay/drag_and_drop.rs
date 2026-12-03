@@ -1,10 +1,11 @@
 use bevy::prelude::*;
+use game_core::game::errors::MoveError;
 use game_core::game::game_state::Position;
 use game_core::game::rules::Move;
 use super::super::shared::constants::{DRAGGING_PIECE_Z, PIECE_Z};
 use super::super::shared::utils::{cell_to_world, cursor_to_world, world_to_cell};
 use crate::gameplay::pieces::{reserve_position, BoardPosition, PieceVisual};
-use crate::gameplay::game_flow::{GameOverEvent, GameStateRes};
+use crate::gameplay::game_flow::{GameOverEvent, GameStateRes, MoveRefused};
 use crate::AppState;
 use crate::shared::game_overlay::GameOverlay;
 pub struct DragAndDropPlugin;
@@ -50,14 +51,9 @@ fn cancel_drag(mut drag_state: ResMut<DragState>, mut pieces: Query<(Entity, &mu
     drag_state.rollback_position(&mut pieces);
 }
 
-fn select_piece(
-    buttons: Res<ButtonInput<MouseButton>>,
-    windows: Query<&Window>,
-    camera_q: Query<(&Camera, &GlobalTransform)>,
-    mut pieces: Query<(Entity, &mut Transform, &PieceVisual)>,
-    mut drag_state: ResMut<DragState>,
-    game_state: Res<GameStateRes>,
-) {
+fn select_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>,
+    mut pieces: Query<(Entity, &mut Transform, &PieceVisual)>, mut drag_state: ResMut<DragState>,
+    game_state: Res<GameStateRes>, mut refused: MessageWriter<MoveRefused>) {
     // Mouse position checks
     if !buttons.just_pressed(MouseButton::Left) {
         return;
@@ -70,7 +66,7 @@ fn select_piece(
     for (entity, mut transform, visual) in &mut pieces {
         if world.distance(transform.translation.truncate()) < 32.0 {
             if visual.owner != game_state.state.current_player {
-                warn!("Not your turn! It's {:?}'s turn.", game_state.state.current_player);
+                refused.write(MoveRefused { reason: MoveError::NotYourPiece });
                 return;
             }
 
@@ -97,7 +93,8 @@ fn drag_piece(drag_state: Res<DragState>, windows: Query<&Window>, camera_q: Que
 }
 fn drop_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>,
     mut commands: Commands, mut pieces: Query<(Entity, &mut Transform, &PieceVisual, Option<&mut BoardPosition>)>,
-    mut drag_state: ResMut<DragState>, mut game_state: ResMut<GameStateRes>, mut game_over_writer: MessageWriter<GameOverEvent>) {
+    mut drag_state: ResMut<DragState>, mut game_state: ResMut<GameStateRes>, mut game_over_writer: MessageWriter<GameOverEvent>,
+    mut refused: MessageWriter<MoveRefused>) {
     // Mouse position checks
     if !buttons.just_released(MouseButton::Left) {
         return;
@@ -185,7 +182,7 @@ fn drop_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>, c
         }
 
         Err(err) => {
-            warn!("Invalid move: {}", err);
+            refused.write(MoveRefused { reason: err });
             drag_state.rollback_position(&mut pieces);
         }
     }

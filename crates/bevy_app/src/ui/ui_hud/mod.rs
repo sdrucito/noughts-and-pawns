@@ -8,17 +8,20 @@ use crate::AppState;
 use crate::shared::game_settings::GameSettings;
 use crate::ui::ui_toasts::update_toasts;
 use corner_buttons::{hud_buttons, spawn_corner_buttons};
-use message_line::spawn_message_line;
+use message_line::{reset_message, show_refusals, spawn_message_line};
 use player_card::{spawn_player_card, update_cards};
 
 pub struct HudPlugin;
+
 impl Plugin for HudPlugin {
     fn build(&self, app: &mut App) {
         app
-            .add_systems(OnEnter(AppState::InGame), setup_hud)
+            .add_systems(OnEnter(AppState::InGame), (cleanup_hud, setup_hud).chain())
             .add_systems(OnEnter(AppState::MainMenu), cleanup_hud)
-            .add_systems(Update, update_cards.run_if(in_state(AppState::InGame).or(in_state(AppState::GameOver))))
-            .add_systems(Update, (hud_buttons, update_toasts).run_if(in_state(AppState::InGame)));
+            .add_systems(Update, update_cards
+                .run_if(in_state(AppState::InGame).or(in_state(AppState::GameOver))))
+            .add_systems(Update, (hud_buttons, update_toasts, show_refusals, reset_message)
+                .run_if(in_state(AppState::InGame)));
     }
 }
 

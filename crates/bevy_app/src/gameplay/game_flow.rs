@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use game_core::game::errors::MoveError;
 use game_core::game::game_state::GameState;
 use game_core::game::player::Player;
 use crate::AppState;
@@ -32,7 +33,9 @@ impl Plugin for GamePlugin {
                 DragAndDropPlugin,
                 ValidMovesPlugin,
             ))
-            .init_resource::<GameStateRes>().add_message::<GameOverEvent>()
+            .init_resource::<GameStateRes>()
+            .add_message::<GameOverEvent>()
+            .add_message::<MoveRefused>()
             .add_systems(OnEnter(AppState::InGame), setup_game)
             .add_systems(OnExit(AppState::InGame), cleanup_game);
     }
@@ -50,4 +53,9 @@ fn cleanup_game() {
 #[derive(Message)]
 pub struct GameOverEvent {
     pub winner: Player,
+}
+
+#[derive(Message)]
+pub struct MoveRefused {
+    pub reason: MoveError,
 }
