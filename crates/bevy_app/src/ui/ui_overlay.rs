@@ -1,13 +1,7 @@
 use bevy::prelude::*;
 use bevy::ui::{FocusPolicy, GlobalZIndex};
 use crate::AppState;
-use crate::shared::game_overlay::{Confirm, GameOverlay};
-
-const PANEL_OVERLAYS: [GameOverlay; 3] = [
-    GameOverlay::Menu,
-    GameOverlay::Confirm(Confirm::Restart),
-    GameOverlay::Confirm(Confirm::MainMenu),
-];
+use crate::shared::game_overlay::GameOverlay;
 
 pub struct OverlayPlugin;
 
@@ -17,14 +11,14 @@ impl Plugin for OverlayPlugin {
             .init_state::<GameOverlay>()
             .add_systems(Update, escape_key.run_if(in_state(AppState::InGame)));
 
-        for overlay in PANEL_OVERLAYS {
+        for overlay in GameOverlay::PANELS {
             app.add_systems(OnExit(overlay), despawn_overlay);
         }
     }
 }
 
 #[derive(Component)]
-struct OverlayRoot;
+pub struct OverlayRoot;
 
 pub fn spawn_overlay(commands: &mut Commands, content: impl FnOnce(&mut ChildSpawnerCommands)) {
     commands
@@ -58,7 +52,6 @@ fn escape_key(keys: Res<ButtonInput<KeyCode>>, overlay: Res<State<GameOverlay>>,
 
     next_overlay.set(match overlay.get() {
         GameOverlay::None => GameOverlay::Menu,
-        GameOverlay::Menu => GameOverlay::None,
-        GameOverlay::Confirm(_) => GameOverlay::Menu,
+        other => other.back(),
     });
 }

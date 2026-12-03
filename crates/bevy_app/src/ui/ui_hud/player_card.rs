@@ -4,6 +4,7 @@ use game_core::game::player::Player;
 use crate::gameplay::game_flow::GameStateRes;
 use crate::shared::constants::{UI_CREAM, UI_MUTED, UI_OUTLINE, UI_PANEL};
 use crate::shared::game_settings::{GameMode, GameSettings};
+use crate::ui::ui_disc::{spawn_disc, DISC_BLACK, DISC_WHITE};
 
 const CARD_IDLE: Color = Color::srgb_u8(0xE9, 0xDD, 0xC2);
 const AVATAR_WHITE: Color = Color::srgb_u8(0xF4, 0xE9, 0xC8);
@@ -41,74 +42,52 @@ pub(super) fn spawn_player_card(hud: &mut ChildSpawnerCommands, font: Handle<Fon
         height: Val::Px(CARD_SIZE.y),
         ..default()
     })
-        .with_children(|slot| {
-            // Lip
-            slot.spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    left: Val::Px(0.0),
-                    top: Val::Px(CARD_SHADOW),
-                    width: Val::Px(CARD_SIZE.x),
-                    height: Val::Px(CARD_SIZE.y),
-                    border_radius: BorderRadius::all(Val::Px(CARD_RADIUS)),
-                    ..default()
-                },
-                BackgroundColor(Color::NONE),
-                CardLip(player),
-            ));
+    .with_children(|slot| {
+        // Lip
+        slot.spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(0.0),
+                top: Val::Px(CARD_SHADOW),
+                width: Val::Px(CARD_SIZE.x),
+                height: Val::Px(CARD_SIZE.y),
+                border_radius: BorderRadius::all(Val::Px(CARD_RADIUS)),
+                ..default()
+            },
+            BackgroundColor(Color::NONE),
+            CardLip(player),
+        ));
 
-            slot.spawn((
-                Node {
-                    width: Val::Percent(100.0),
-                    height: Val::Percent(100.0),
-                    padding: UiRect::horizontal(Val::Px(14.0)),
-                    border: UiRect::all(Val::Px(4.0)),
-                    border_radius: BorderRadius::all(Val::Px(CARD_RADIUS)),
-                    align_items: AlignItems::Center,
-                    column_gap: Val::Px(10.0),
-                    ..default()
-                },
-                BackgroundColor(CARD_IDLE),
-                BorderColor::all(UI_OUTLINE),
-                PlayerCard(player),
-            ))
-                .with_children(|card| {
-                    spawn_avatar(card, player);
-                    spawn_texts(card, font.clone(), settings, player);
-                    spawn_clock(card, font, settings);
-                });
+        slot.spawn((
+            Node {
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                padding: UiRect::horizontal(Val::Px(14.0)),
+                border: UiRect::all(Val::Px(4.0)),
+                border_radius: BorderRadius::all(Val::Px(CARD_RADIUS)),
+                align_items: AlignItems::Center,
+                column_gap: Val::Px(10.0),
+                ..default()
+            },
+            BackgroundColor(CARD_IDLE),
+            BorderColor::all(UI_OUTLINE),
+            PlayerCard(player),
+        ))
+        .with_children(|card| {
+            spawn_avatar(card, player);
+            spawn_texts(card, font.clone(), settings, player);
+            spawn_clock(card, font, settings);
         });
+    });
 }
 
 
 fn spawn_avatar(card: &mut ChildSpawnerCommands, player: Player) {
     let color = match player {
-        Player::White => AVATAR_WHITE,
-        Player::Black => AVATAR_BLACK,
+        Player::White => DISC_WHITE,
+        Player::Black => DISC_BLACK,
     };
-
-    card.spawn((
-        Node {
-            width: Val::Px(AVATAR_SIZE),
-            height: Val::Px(AVATAR_SIZE),
-            flex_shrink: 0.0,
-            padding: UiRect::all(Val::Px(3.0)),
-            border_radius: BorderRadius::all(Val::Percent(50.0)),
-            ..default()
-        },
-        BackgroundColor(UI_OUTLINE),
-    ))
-        .with_children(|ring| {
-            ring.spawn((
-                Node {
-                    width: Val::Percent(100.0),
-                    height: Val::Percent(100.0),
-                    border_radius: BorderRadius::all(Val::Percent(50.0)),
-                    ..default()
-                },
-                BackgroundColor(color),
-            ));
-        });
+    spawn_disc(card, AVATAR_SIZE, 3.0, color);
 }
 
 
@@ -119,19 +98,19 @@ fn spawn_texts(card: &mut ChildSpawnerCommands, font: Handle<Font>, settings: &G
         row_gap: Val::Px(3.0),
         ..default()
     })
-        .with_children(|texts| {
-            texts.spawn((
-                Text::new(player_name(settings, player)),
-                TextFont { font: font.clone(), font_size: 20.0, ..default() },
-                TextColor(UI_OUTLINE),
-            ));
-            texts.spawn((
-                Text::new(""), // filled by update_cards on the first frame
-                TextFont { font, font_size: 16.0, ..default() },
-                TextColor(UI_MUTED),
-                CardStatus(player),
-            ));
-        });
+    .with_children(|texts| {
+        texts.spawn((
+            Text::new(player_name(settings, player)),
+            TextFont { font: font.clone(), font_size: 20.0, ..default() },
+            TextColor(UI_OUTLINE),
+        ));
+        texts.spawn((
+            Text::new(""), // filled by update_cards on the first frame
+            TextFont { font, font_size: 16.0, ..default() },
+            TextColor(UI_MUTED),
+            CardStatus(player),
+        ));
+    });
 }
 
 fn spawn_clock(card: &mut ChildSpawnerCommands, font: Handle<Font>, settings: &GameSettings) {
@@ -151,13 +130,13 @@ fn spawn_clock(card: &mut ChildSpawnerCommands, font: Handle<Font>, settings: &G
         BackgroundColor(UI_CREAM),
         BorderColor::all(UI_OUTLINE),
     ))
-        .with_children(|clock| {
-            clock.spawn((
-                Text::new(text),
-                TextFont { font, font_size: 22.0, ..default() },
-                TextColor(UI_OUTLINE),
-            ));
-        });
+    .with_children(|clock| {
+        clock.spawn((
+            Text::new(text),
+            TextFont { font, font_size: 22.0, ..default() },
+            TextColor(UI_OUTLINE),
+        ));
+    });
 }
 
 fn player_name(settings: &GameSettings, player: Player) -> &'static str {

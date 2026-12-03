@@ -5,6 +5,8 @@ use crate::shared::constants::UI_CREAM;
 use crate::ui::ui_toasts::{spawn_toast, update_toasts};
 use crate::ui::ui_button::ButtonClicked;
 use crate::ui::ui_cartoon_button::{spawn_cartoon_button, CartoonButtonKind};
+use crate::ui::ui_overlay::OverlayRoot;
+use crate::ui::ui_rules::spawn_rules_overlay;
 
 const TITLE_IMAGE: &str = "ui/title.png";
 const TITLE_SIZE: Vec2 = Vec2::new(608.0, 100.0);
@@ -14,7 +16,7 @@ impl Plugin for MainMenuPlugin {
     fn build(&self, app: &mut App) {
         app
             .add_systems(OnEnter(AppState::MainMenu), setup_menu)
-            .add_systems(Update,(menu_buttons, update_toasts).run_if(in_state(AppState::MainMenu)))
+            .add_systems(Update,(menu_buttons, update_toasts, close_how_to_play).run_if(in_state(AppState::MainMenu)))
             .add_systems(OnExit(AppState::MainMenu), cleanup_main_menu);
     }
 }
@@ -24,9 +26,13 @@ struct MainMenu;
 #[derive(Component)]
 enum MainMenuButton {
     Play,
+    HowToPlay,
     Options,
     Quit,
 }
+
+#[derive(Component)]
+struct HowToPlayClose;
 
 fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
     let simple_font = asset_server.load("fonts/Fredoka-Bold.ttf");
@@ -69,6 +75,7 @@ fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                 })
                 .with_children(|nav| {
                     spawn_cartoon_button(nav, simple_font.clone(), "Play", MainMenuButton::Play, CartoonButtonKind::Primary, button_size, 30.0);
+                    spawn_cartoon_button(nav, simple_font.clone(), "How To Play", MainMenuButton::HowToPlay, CartoonButtonKind::Secondary, button_size, 30.0);
                     spawn_cartoon_button(nav, simple_font.clone(), "Options", MainMenuButton::Options, CartoonButtonKind::Secondary, button_size, 30.0);
                     #[cfg(not(target_arch = "wasm32"))] //TODO: to test if quit doesn't appear in web
                     spawn_cartoon_button(nav, simple_font.clone(), "Quit", MainMenuButton::Quit, CartoonButtonKind::Secondary, button_size, 30.0);
@@ -83,8 +90,25 @@ fn menu_buttons(mut clicks: MessageReader<ButtonClicked>, buttons: Query<&MainMe
 
         match button_type {
             MainMenuButton::Play => {next_state.set(AppState::PlayMenu); }
+            MainMenuButton::HowToPlay => {
+                let font = asset_server.load("fonts/Fredoka-Bold.ttf");
+                spawn_rules_overlay(&mut commands, font, HowToPlayClose);
+            }
             MainMenuButton::Options => { spawn_toast(&mut commands, &asset_server, "Options not implemented yet", 1.5, 0.8, ); }
             MainMenuButton::Quit => { app_exit.write(AppExit::Success); }
+        }
+    }
+}
+
+fn close_how_to_play(mut clicks: MessageReader<ButtonClicked>, keys: Res<ButtonInput<KeyCode>>, close_buttons: Query<(), With<HowToPlayClose>>, overlays: Query<Entity, With<OverlayRoot>>, mut commands: Commands) {
+    let mut close = keys.just_pressed(KeyCode::Escape);
+    for click in clicks.read() {
+        close |= close_buttons.contains(click.0);
+    }
+
+    if close {
+        for overlay in &overlays {
+            commands.entity(overlay).despawn();
         }
     }
 }

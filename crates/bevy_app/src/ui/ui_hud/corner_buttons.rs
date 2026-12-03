@@ -3,7 +3,6 @@ use crate::shared::constants::UI_OUTLINE;
 use crate::shared::game_overlay::GameOverlay;
 use crate::ui::ui_button::ButtonClicked;
 use crate::ui::ui_cartoon_button::spawn_square_button;
-use crate::ui::ui_toasts::spawn_toast;
 
 const CORNER_MARGIN: f32 = 12.0;
 const CORNER_TOP: f32 = 22.0;
@@ -70,8 +69,7 @@ fn spawn_rules_button(hud: &mut ChildSpawnerCommands, font: Handle<Font>) {
     });
 }
 
-pub(super) fn hud_buttons(mut clicks: MessageReader<ButtonClicked>, buttons: Query<&HudButton>, mut next_overlay: ResMut<NextState<GameOverlay>>,
-    mut commands: Commands, asset_server: Res<AssetServer>) {
+pub(super) fn hud_buttons(mut clicks: MessageReader<ButtonClicked>, buttons: Query<&HudButton>, mut next_overlay: ResMut<NextState<GameOverlay>>) {
     for click in clicks.read() {
         let Ok(button) = buttons.get(click.0) else {
             continue;
@@ -79,9 +77,7 @@ pub(super) fn hud_buttons(mut clicks: MessageReader<ButtonClicked>, buttons: Que
 
         match button {
             HudButton::Menu => next_overlay.set(GameOverlay::Menu),
-            HudButton::Rules => {
-                spawn_toast(&mut commands, &asset_server, "Rules not implemented yet", 1.5, 0.8);
-            }
+            HudButton::Rules => next_overlay.set(GameOverlay::Rules { from_menu: false }),
         }
     }
 }

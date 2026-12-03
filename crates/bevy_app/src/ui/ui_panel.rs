@@ -27,8 +27,16 @@ pub const PANEL_COMPACT: PanelLayout = PanelLayout {
     gap: 16.0,
 };
 
-pub fn spawn_cartoon_panel(parent: &mut ChildSpawnerCommands, content_width: f32, content: impl FnOnce(&mut ChildSpawnerCommands),
-) {
+/// The rules, which hold four cards side by side
+pub const PANEL_WIDE: PanelLayout = PanelLayout {
+    padding_x: 28.0,
+    padding_top: 24.0,
+    padding_bottom: 24.0,
+    gap: 14.0,
+};
+
+/// `spawn_cartoon_panel_with` and the spacing of the Play menu.
+pub fn spawn_cartoon_panel(parent: &mut ChildSpawnerCommands, content_width: f32, content: impl FnOnce(&mut ChildSpawnerCommands)) {
     spawn_cartoon_panel_with(parent, content_width, PANEL_ROOMY, content);
 }
 

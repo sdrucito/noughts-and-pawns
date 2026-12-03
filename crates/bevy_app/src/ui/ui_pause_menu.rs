@@ -50,7 +50,7 @@ fn spawn_pause_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
 
             let buttons = [
                 ("Resume", PauseMenuButton::Resume, CartoonButtonKind::Primary),
-                ("Rules", PauseMenuButton::Rules, CartoonButtonKind::Secondary),
+                ("How to Play", PauseMenuButton::Rules, CartoonButtonKind::Secondary),
                 ("Options", PauseMenuButton::Options, CartoonButtonKind::Secondary),
                 ("Restart", PauseMenuButton::Restart, CartoonButtonKind::Secondary),
                 ("Main menu", PauseMenuButton::MainMenu, CartoonButtonKind::Secondary),
@@ -89,9 +89,9 @@ fn spawn_confirm(mut commands: Commands, asset_server: Res<AssetServer>, overlay
                 })
                 .with_children(|row| {
                     spawn_cartoon_button(row, font.clone(), "No", ConfirmButton::No,
-                                         CartoonButtonKind::Secondary, CONFIRM_BUTTON_SIZE, BUTTON_FONT_SIZE);
+                        CartoonButtonKind::Secondary, CONFIRM_BUTTON_SIZE, BUTTON_FONT_SIZE);
                     spawn_cartoon_button(row, font.clone(), "Yes", ConfirmButton::Yes,
-                                         CartoonButtonKind::Primary, CONFIRM_BUTTON_SIZE, BUTTON_FONT_SIZE);
+                        CartoonButtonKind::Primary, CONFIRM_BUTTON_SIZE, BUTTON_FONT_SIZE);
                 });
         });
     });
@@ -112,9 +112,7 @@ fn pause_menu_buttons(mut clicks: MessageReader<ButtonClicked>, menu_buttons: Qu
         if let Ok(button) = menu_buttons.get(click.0) {
             match button {
                 PauseMenuButton::Resume => next_overlay.set(GameOverlay::None),
-                PauseMenuButton::Rules => {
-                    spawn_toast(&mut commands, &asset_server, "Rules not implemented yet", 1.5, 0.8);
-                }
+                PauseMenuButton::Rules => next_overlay.set(GameOverlay::Rules { from_menu: true }),
                 PauseMenuButton::Options => {
                     spawn_toast(&mut commands, &asset_server, "Options not implemented yet", 1.5, 0.8);
                 }
