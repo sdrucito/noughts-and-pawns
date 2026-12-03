@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use bevy::ui::GlobalZIndex;
 
 #[derive(Component)]
 pub struct Toast {
@@ -10,41 +11,50 @@ pub fn spawn_toast(commands: &mut Commands, asset_server: &AssetServer,
                    message: &str, hold: f32, fade: f32,
 ) {
     let font = asset_server.load("fonts/MedodicaRegular.otf");
+    let message = message.to_string();
 
-    commands
-        .spawn((
-            Node {
-                width: Val::Px(300.0),
-                height: Val::Px(50.0),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                position_type: PositionType::Absolute,
-                bottom: Val::Px(40.0),
-                left: Val::Percent(50.0),
-                border_radius: BorderRadius::all(px(10)),
-                margin: UiRect {
-                    left: Val::Px(-150.0),
+    commands.queue(move |world: &mut World| {
+        let old: Vec<Entity> = world.query_filtered::<Entity, With<Toast>>().iter(world).collect();
+        for entity in old {
+            world.despawn(entity);
+        }
+
+        world
+            .spawn((
+                Node {
+                    width: Val::Px(300.0),
+                    height: Val::Px(50.0),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    position_type: PositionType::Absolute,
+                    bottom: Val::Px(40.0),
+                    left: Val::Percent(50.0),
+                    border_radius: BorderRadius::all(px(10)),
+                    margin: UiRect {
+                        left: Val::Px(-150.0),
+                        ..default()
+                    },
                     ..default()
                 },
-                ..default()
-            },
-            BackgroundColor(Color::srgba(0.1, 0.1, 0.1, 0.8)),
-            Toast {
-                hold_timer: Timer::from_seconds(hold, TimerMode::Once),
-                fade_timer: Timer::from_seconds(fade, TimerMode::Once),
-            },
-        ))
-        .with_children(|parent| {
-            parent.spawn((
-                Text::new(message),
-                TextFont {
-                    font,
-                    font_size: 24.0,
-                    ..default()
+                BackgroundColor(Color::srgba(0.1, 0.1, 0.1, 0.8)),
+                GlobalZIndex(20),
+                Toast {
+                    hold_timer: Timer::from_seconds(hold, TimerMode::Once),
+                    fade_timer: Timer::from_seconds(fade, TimerMode::Once),
                 },
-                TextColor(Color::WHITE),
-            ));
-        });
+            ))
+            .with_children(|parent| {
+                parent.spawn((
+                    Text::new(message),
+                    TextFont {
+                        font,
+                        font_size: 24.0,
+                        ..default()
+                    },
+                    TextColor(Color::WHITE),
+                ));
+            });
+    });
 }
 pub fn update_toasts(time: Res<Time>, mut commands: Commands,
                             mut query: Query<(Entity, &mut Toast, &mut BackgroundColor, &Children)>,
