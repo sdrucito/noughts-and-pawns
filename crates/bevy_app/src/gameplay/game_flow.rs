@@ -4,6 +4,7 @@ use game_core::game::game_state::GameState;
 use game_core::game::player::Player;
 use crate::AppState;
 use crate::gameplay::board::BoardPlugin;
+use crate::gameplay::board_marks::BoardMarksPlugin;
 use crate::gameplay::drag_and_drop::DragAndDropPlugin;
 use crate::gameplay::hovering::{HighlightPlugin, ValidMovesPlugin};
 use crate::gameplay::pieces::PiecesPlugin;
@@ -29,6 +30,7 @@ impl Plugin for GamePlugin {
         app
             .add_plugins((
                 BoardPlugin,
+                BoardMarksPlugin,
                 PiecesPlugin,
                 HighlightPlugin,
                 DragAndDropPlugin,

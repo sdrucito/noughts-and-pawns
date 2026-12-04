@@ -208,27 +208,24 @@ fn pawn_forward_delta(piece: &Piece) -> Option<isize> {
 }
 
 pub fn check_win_condition(state: &GameState, player: Player) -> Option<Player> {
-    // Rows
-    for y in 0..BOARD_SIZE {
-        if (0..BOARD_SIZE).all(|x| cell_belongs_to_player(state, x, y, player)) {
-            return Some(player);
-        }
-    }
-    // Columns
-    for x in 0..BOARD_SIZE {
-        if (0..BOARD_SIZE).all(|y| cell_belongs_to_player(state, x, y, player)) {
-            return Some(player);
-        }
-    }
-    // Diagonals
-    if (0..BOARD_SIZE).all(|i| cell_belongs_to_player(state, i, i, player)) {
-        return Some(player);
-    }
-    if (0..BOARD_SIZE).all(|i| cell_belongs_to_player(state, BOARD_SIZE - 1 - i, i, player)) {
-        return Some(player);
-    }
+    winning_line(state, player).map(|_| player)
+}
 
-    None
+pub fn winning_line(state: &GameState, player: Player) -> Option<[Position; BOARD_SIZE]> {
+    all_lines().find(|line| {
+        line.iter().all(|cell| cell_belongs_to_player(state, cell.x, cell.y, player))
+    })
+}
+
+fn all_lines() -> impl Iterator<Item = [Position; BOARD_SIZE]> {
+    let rows = (0..BOARD_SIZE).map(|y| std::array::from_fn(|x| Position { x, y }));
+    let columns = (0..BOARD_SIZE).map(|x| std::array::from_fn(|y| Position { x, y }));
+    let diagonals = [
+        std::array::from_fn(|i| Position { x: i, y: i }),
+        std::array::from_fn(|i| Position { x: BOARD_SIZE - 1 - i, y: i }),
+    ];
+
+    rows.chain(columns).chain(diagonals)
 }
 
 fn cell_belongs_to_player(state: &GameState, x: usize, y: usize, player: Player) -> bool {

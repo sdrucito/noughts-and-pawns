@@ -11,6 +11,9 @@ const DEFAULT_MESSAGE: &str = "Place a piece, or move one of yours";
 const REFUSED_COLOR: Color = Color::srgb_u8(0xB5, 0x38, 0x2B);
 const REFUSED_SECONDS: f32 = 2.5;
 
+#[derive(Component)]
+pub(super) struct MessageLineBox;
+
 #[derive(Component, Default)]
 pub(super) struct HudMessage {
     refusal: Option<Refusal>,
@@ -39,6 +42,7 @@ pub(super) fn spawn_message_line(hud: &mut ChildSpawnerCommands, font: Handle<Fo
         },
         BackgroundColor(UI_PANEL),
         BorderColor::all(UI_OUTLINE),
+        MessageLineBox,
     ))
     .with_children(|line| {
         line.spawn((
