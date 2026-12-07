@@ -12,6 +12,7 @@ use crate::ui::ui_main_menu::MainMenuPlugin;
 use crate::ui::ui_play_menu::PlayMenuPlugin;
 use crate::ui::ui_button::UIButtonPlugin;
 use crate::ui::ui_cartoon_button::CartoonButtonPlugin;
+use crate::ui::ui_credits::CreditsPlugin;
 use crate::ui::ui_hud::HudPlugin;
 use crate::ui::ui_options::OptionsPlugin;
 use crate::ui::ui_overlay::OverlayPlugin;
@@ -47,6 +48,6 @@ fn main() {
 
         .init_state::<AppState>()
         .add_plugins((DisplayPlugin, MainMenuPlugin, PlayMenuPlugin, UIButtonPlugin, CartoonButtonPlugin,
-                      GamePlugin, GameOverPlugin, HudPlugin, OverlayPlugin, PauseMenuPlugin, RulesPlugin, OptionsPlugin))
+                      GamePlugin, GameOverPlugin, HudPlugin, OverlayPlugin, PauseMenuPlugin, RulesPlugin, OptionsPlugin, CreditsPlugin))
         .run();
 }
