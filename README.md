@@ -27,4 +27,4 @@ To win, a player must get **4 of their piece in a row**, horizontally, verticall
 ### Run the game (CLI)
 ```bash
 cd ./noughts-and-pawns
-cargo run
+cargo run --bin noughts-and-pawns-bevy_app
