@@ -6,7 +6,7 @@ use crate::shared::constants::{CELL_SIZE, HIGHLIGHT_Z, UI_OUTLINE};
 use crate::shared::utils::cell_to_world;
 
 const WIN_CELL: Color = Color::srgb_u8(0xF2, 0xB6, 0x32);
-const WIN_OUTLINE: f32 = 3.0;
+const WIN_OUTLINE: f32 = 4.0;
 const WIN_CELL_Z: f32 = HIGHLIGHT_Z - 1.0;
 
 pub struct BoardMarksPlugin;

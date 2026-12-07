@@ -1,13 +1,21 @@
+use bevy::image::{ImageLoaderSettings, ImageSampler};
 use bevy::prelude::*;
 use game_core::game::piece::PieceKind;
 use game_core::game::player::Player;
 use crate::AppState;
-use super::super::shared::constants::{BLACK_RESERVE_X, WHITE_RESERVE_X, PIECE_Z, CELL_SIZE};
+use super::super::shared::constants::{BLACK_RESERVE_X, WHITE_RESERVE_X, PIECE_Z};
+use super::super::shared::utils::board_center;
+
+pub const PIECE_SIZE: f32 = 125.0;
+const SLOT_SIZE: f32 = 88.0;
+const SLOT_PITCH: f32 = SLOT_SIZE + 6.0;
+pub const PIECE_HIT_RADIUS: f32 = SLOT_SIZE / 2.0;
+
 const RESERVE_LAYOUT: [ReserveSlot; 4] = [
-    ReserveSlot { kind: PieceKind::Pawn,   y: 108.0 },
-    ReserveSlot { kind: PieceKind::Rook,   y: 36.0 },
-    ReserveSlot { kind: PieceKind::Knight, y: -36.0 },
-    ReserveSlot { kind: PieceKind::Bishop, y: -108.0 },
+    ReserveSlot { kind: PieceKind::Pawn,   y: 1.5 * SLOT_PITCH },
+    ReserveSlot { kind: PieceKind::Rook,   y: 0.5 * SLOT_PITCH },
+    ReserveSlot { kind: PieceKind::Knight, y: -0.5 * SLOT_PITCH },
+    ReserveSlot { kind: PieceKind::Bishop, y: -1.5 * SLOT_PITCH },
 ];
 struct ReserveSlot {
     kind: PieceKind,
@@ -43,12 +51,14 @@ fn spawn_reserve_pieces(mut commands: Commands, asset_server: Res<AssetServer>) 
 
 fn spawn_piece(commands: &mut Commands, asset_server: &AssetServer, owner: Player,
                    kind: PieceKind, position: Vec3) -> Entity {
-    let texture = asset_server.load(sprite_path(owner, kind));
+    let texture = asset_server.load_with_settings(sprite_path(owner, kind), |settings: &mut ImageLoaderSettings| {
+        settings.sampler = ImageSampler::linear();
+    });
 
     commands.spawn((
             Sprite {
                 image: texture,
-                custom_size: Some(Vec2::splat(CELL_SIZE)),
+                custom_size: Some(Vec2::splat(PIECE_SIZE)),
                 ..default()
             },
             Transform::from_translation(position),
@@ -80,7 +90,7 @@ pub fn reserve_position(owner: Player, kind: PieceKind) -> Vec3 {
         .map(|slot| slot.y)
         .expect("Kind not in reserve layout");
 
-    Vec3::new(x, y, PIECE_Z)
+    Vec3::new(x, y + board_center().y, PIECE_Z)
 }
 
 fn sprite_path(player: Player, kind: PieceKind) -> String {

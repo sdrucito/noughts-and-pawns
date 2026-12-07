@@ -9,12 +9,16 @@ impl Plugin for OverlayPlugin {
     fn build(&self, app: &mut App) {
         app
             .init_state::<GameOverlay>()
-            .add_systems(Update, escape_key.run_if(in_state(AppState::InGame)));
+            .add_systems(Update, escape_key.run_if(game_screen));
 
         for overlay in GameOverlay::PANELS {
             app.add_systems(OnExit(overlay), despawn_overlay);
         }
     }
+}
+
+pub fn game_screen(state: Res<State<AppState>>) -> bool {
+    matches!(state.get(), AppState::InGame | AppState::GameOver)
 }
 
 #[derive(Component)]

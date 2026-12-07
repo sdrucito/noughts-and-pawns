@@ -1,0 +1,123 @@
+# Asset manifest for asset_gen.
+#
+#   cargo run -p asset_gen --release -- build              # make everything
+#   cargo run -p asset_gen --release -- build --tier 1920x1080
+#   cargo run -p asset_gen --release -- check              # list what is expected, check the backgrounds
+#
+# Run it from the repository root: every path below is relative to it.
+# Every number is in LOGICAL pixels (the 960x640 layout of the game). For each tier the tool
+# multiplies them by  scale = min(tier width / logical width, tier height / logical height)
+# and writes assets/<tier>/<out>.
+
+[logical]
+width = 960
+height = 640
+
+[output]
+dir = "assets"
+
+# `square` is the side of the background squares in that tier (used only by `check`).
+[[tier]]
+name = "960x640"
+width = 960
+height = 640
+square = 64
+
+[[tier]]
+name = "1920x1080"
+width = 1920
+height = 1080
+square = 120
+
+[[tier]]
+name = "2560x1440"
+width = 2560
+height = 1440
+square = 160
+
+[[tier]]
+name = "3840x2160"
+width = 3840
+height = 2160
+square = 240
+
+# ---------------------------------------------------------------------------------------------
+# Pieces: made from the 500x500 masters. All pieces share the same square crop, so the bishop
+# stays taller than the pawn; the biggest piece fills `fill` of the square.
+[[asset]]
+kind = "pieces"
+src = "assets_src/pieces"
+files = [
+    "white_pawn", "white_rook", "white_knight", "white_bishop",
+    "black_pawn", "black_rook", "black_knight", "black_bishop",
+]
+out = "sprites"
+size = 96
+fill = 0.86
+
+# Board: 4x4 cells, dark frame outside the cells, rounded outer corners, no lines between cells.
+[[asset]]
+kind = "board"
+out = "ui/board.png"
+cell = 96
+frame = 4
+radius = 12
+light = "F2EBD9"
+dark = "A47857"
+border = "2B1D12"
+
+# Reserve panel (one sprite for both players). Its height follows the board.
+[[asset]]
+kind = "panel"
+out = "ui/reserve_panel.png"
+width = 120
+height = 392
+border = 4
+radius = 20
+fill = "E9DDC2"
+border_color = "2B1D12"
+
+# Mockup: highlighted cell = yellow frame along the edge of the cell.
+[[asset]]
+kind = "highlight"
+out = "ui/cell_highlight.png"
+cell = 96
+thickness = 6
+color = "F2B632"
+
+# Mockup: free destination = small dark dot (opacity is baked into the PNG).
+[[asset]]
+kind = "dot"
+out = "ui/move_dot.png"
+size = 24
+color = "2B1D12"
+opacity = 0.55
+
+# Mockup: capture destination = red ring inside the cell.
+[[asset]]
+kind = "ring"
+out = "ui/capture_ring.png"
+cell = 96
+inset = 6
+thickness = 6
+color = "B5382B"
+
+# Title, drawn from the font: cream letters, dark outline that also drops below the letters.
+[[asset]]
+kind = "title"
+out = "ui/title.png"
+font = "assets/fonts/Fredoka-Bold.ttf"
+text = "Noughts&Pawns"
+width = 608
+height = 100
+font_size = 80
+outline = 6
+drop = 8
+fill = "F2EBD9"
+outline_color = "2B1D12"
+
+# Made by hand: the tool only checks that it exists, has the size of the tier
+# and that the squares have the side given in [[tier]] (cut exactly on that grid).
+[[asset]]
+kind = "manual"
+out = "ui/menu_background.png"

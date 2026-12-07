@@ -2,12 +2,11 @@ mod mini_board;
 
 use bevy::prelude::*;
 use bevy::text::Justify;
-use crate::AppState;
 use crate::shared::constants::{UI_CREAM, UI_OUTLINE};
 use crate::shared::game_overlay::GameOverlay;
 use crate::ui::ui_button::ButtonClicked;
 use crate::ui::ui_cartoon_button::{spawn_cartoon_button, CartoonButtonKind};
-use crate::ui::ui_overlay::spawn_overlay;
+use crate::ui::ui_overlay::{game_screen, spawn_overlay};
 use crate::ui::ui_panel::{spawn_cartoon_panel_with, PANEL_WIDE};
 use mini_board::{spawn_mini_board, Diagram};
 
@@ -34,7 +33,7 @@ impl Plugin for RulesPlugin {
         for overlay in RULES_OVERLAYS {
             app.add_systems(OnEnter(overlay), show_rules);
         }
-        app.add_systems(Update, close_rules.run_if(in_state(AppState::InGame)));
+        app.add_systems(Update, close_rules.run_if(game_screen));
     }
 }
 

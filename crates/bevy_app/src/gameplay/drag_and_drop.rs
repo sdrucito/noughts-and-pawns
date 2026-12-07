@@ -4,7 +4,7 @@ use game_core::game::game_state::Position;
 use game_core::game::rules::Move;
 use super::super::shared::constants::{DRAGGING_PIECE_Z, PIECE_Z};
 use super::super::shared::utils::{cell_to_world, cursor_to_world, world_to_cell};
-use crate::gameplay::pieces::{reserve_position, BoardPosition, PieceVisual};
+use crate::gameplay::pieces::{reserve_position, BoardPosition, PieceVisual, PIECE_HIT_RADIUS};
 use crate::gameplay::game_flow::{GameOverEvent, GameStateRes, MoveRefused};
 use crate::AppState;
 use crate::shared::game_overlay::GameOverlay;
@@ -64,7 +64,7 @@ fn select_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>,
 
     // Selection
     for (entity, mut transform, visual) in &mut pieces {
-        if world.distance(transform.translation.truncate()) < 32.0 {
+        if world.distance(transform.translation.truncate()) < PIECE_HIT_RADIUS {
             if visual.owner != game_state.state.current_player {
                 refused.write(MoveRefused { reason: MoveError::NotYourPiece });
                 return;

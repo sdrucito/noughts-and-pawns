@@ -4,7 +4,7 @@ use crate::shared::constants::UI_OUTLINE;
 use crate::shared::game_overlay::{Confirm, GameOverlay};
 use crate::ui::ui_button::ButtonClicked;
 use crate::ui::ui_cartoon_button::{spawn_cartoon_button, CartoonButtonKind};
-use crate::ui::ui_overlay::spawn_overlay;
+use crate::ui::ui_overlay::{game_screen, spawn_overlay};
 use crate::ui::ui_panel::{spawn_cartoon_panel_with, PANEL_COMPACT};
 use crate::ui::ui_toasts::spawn_toast;
 
@@ -22,7 +22,7 @@ impl Plugin for PauseMenuPlugin {
             .add_systems(OnEnter(GameOverlay::Menu), spawn_pause_menu)
             .add_systems(OnEnter(GameOverlay::Confirm(Confirm::Restart)), spawn_confirm)
             .add_systems(OnEnter(GameOverlay::Confirm(Confirm::MainMenu)), spawn_confirm)
-            .add_systems(Update, pause_menu_buttons.run_if(in_state(AppState::InGame)));
+            .add_systems(Update, pause_menu_buttons.run_if(game_screen));
     }
 }
 
@@ -50,7 +50,7 @@ fn spawn_pause_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
 
             let buttons = [
                 ("Resume", PauseMenuButton::Resume, CartoonButtonKind::Primary),
-                ("How to Play", PauseMenuButton::Rules, CartoonButtonKind::Secondary),
+                ("How To Play", PauseMenuButton::Rules, CartoonButtonKind::Secondary),
                 ("Options", PauseMenuButton::Options, CartoonButtonKind::Secondary),
                 ("Restart", PauseMenuButton::Restart, CartoonButtonKind::Secondary),
                 ("Main menu", PauseMenuButton::MainMenu, CartoonButtonKind::Secondary),
@@ -105,9 +105,11 @@ fn spawn_title(panel: &mut ChildSpawnerCommands, font: Handle<Font>, title: &str
     ));
 }
 
-fn pause_menu_buttons(mut clicks: MessageReader<ButtonClicked>, menu_buttons: Query<&PauseMenuButton>,
-    confirm_buttons: Query<&ConfirmButton>, overlay: Res<State<GameOverlay>>, mut next_overlay: ResMut<NextState<GameOverlay>>,
+fn pause_menu_buttons(mut clicks: MessageReader<ButtonClicked>, menu_buttons: Query<&PauseMenuButton>, confirm_buttons: Query<&ConfirmButton>,
+    overlay: Res<State<GameOverlay>>, app_state: Res<State<AppState>>, mut next_overlay: ResMut<NextState<GameOverlay>>,
     mut next_state: ResMut<NextState<AppState>>, mut commands: Commands, asset_server: Res<AssetServer>) {
+    let game_over = *app_state.get() == AppState::GameOver;
+
     for click in clicks.read() {
         if let Ok(button) = menu_buttons.get(click.0) {
             match button {
@@ -115,6 +117,14 @@ fn pause_menu_buttons(mut clicks: MessageReader<ButtonClicked>, menu_buttons: Qu
                 PauseMenuButton::Rules => next_overlay.set(GameOverlay::Rules { from_menu: true }),
                 PauseMenuButton::Options => {
                     spawn_toast(&mut commands, &asset_server, "Options not implemented yet", 1.5, 0.8);
+                }
+                PauseMenuButton::Restart if game_over => {
+                    next_state.set(AppState::InGame);
+                    next_overlay.set(GameOverlay::None);
+                }
+                PauseMenuButton::MainMenu if game_over => {
+                    next_state.set(AppState::MainMenu);
+                    next_overlay.set(GameOverlay::None);
                 }
                 PauseMenuButton::Restart => next_overlay.set(GameOverlay::Confirm(Confirm::Restart)),
                 PauseMenuButton::MainMenu => next_overlay.set(GameOverlay::Confirm(Confirm::MainMenu)),

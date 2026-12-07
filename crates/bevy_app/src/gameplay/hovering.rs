@@ -1,8 +1,8 @@
 use bevy::prelude::*;
 use game_core::game::game_state::Position;
-use super::super::shared::constants::{CAPTURE_OVERLAY_SIZE, HIGHLIGHT_CELL, HIGHLIGHT_Z, MOVE_INDICATOR_CAPTURED, MOVE_INDICATOR_FREE, MOVE_INDICATOR_SIZE, MOVE_INDICATOR_Z};
+use super::super::shared::constants::{CAPTURE_OVERLAY_SIZE, CELL_SIZE, HIGHLIGHT_CELL, HIGHLIGHT_Z, MOVE_INDICATOR_CAPTURED, MOVE_INDICATOR_FREE, MOVE_INDICATOR_SIZE, MOVE_INDICATOR_Z};
 use super::super::shared::utils::{cell_to_world, cursor_to_world, world_to_cell};
-use crate::gameplay::pieces::{BoardPosition, PieceVisual};
+use crate::gameplay::pieces::{BoardPosition, PieceVisual, PIECE_HIT_RADIUS};
 use crate::gameplay::game_flow::GameStateRes;
 use crate::AppState;
 use crate::shared::game_overlay::GameOverlay;
@@ -27,6 +27,7 @@ fn setup_highlight(mut commands: Commands, asset_server: Res<AssetServer>) {
         Sprite{
             image:highlight_texture,
             color: HIGHLIGHT_CELL,
+            custom_size: Some(Vec2::splat(CELL_SIZE)),
             ..default()
         },
         Transform::from_xyz(0.0, 0.0, HIGHLIGHT_Z),
@@ -91,7 +92,7 @@ fn show_valid_moves(
 
     let hovered_piece = if let Some(world) = cursor_to_world(&windows, &camera_q) {
         pieces.iter().filter(|(_, _, _, transform)| {
-                world.distance(transform.translation.truncate()) < 32.0
+                world.distance(transform.translation.truncate()) < PIECE_HIT_RADIUS
             }).max_by(|a, b| {
                 a.3.translation.z.total_cmp(&b.3.translation.z)
             })

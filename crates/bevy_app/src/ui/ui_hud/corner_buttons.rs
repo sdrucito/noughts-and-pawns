@@ -8,9 +8,6 @@ const CORNER_MARGIN: f32 = 12.0;
 const CORNER_TOP: f32 = 22.0;
 
 #[derive(Component)]
-pub(super) struct CornerSlot;
-
-#[derive(Component)]
 pub(super) enum HudButton {
     Menu,
     Rules,
@@ -22,15 +19,12 @@ pub(super) fn spawn_corner_buttons(hud: &mut ChildSpawnerCommands, font: Handle<
 }
 
 fn spawn_menu_button(hud: &mut ChildSpawnerCommands) {
-    hud.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            left: Val::Px(CORNER_MARGIN),
-            top: Val::Px(CORNER_TOP),
-            ..default()
-        },
-        CornerSlot,
-    ))
+    hud.spawn(Node {
+        position_type: PositionType::Absolute,
+        left: Val::Px(CORNER_MARGIN),
+        top: Val::Px(CORNER_TOP),
+        ..default()
+    })
     .with_children(|slot| {
         spawn_square_button(slot, HudButton::Menu, |button| {
             // Three bars
@@ -58,15 +52,12 @@ fn spawn_menu_button(hud: &mut ChildSpawnerCommands) {
 }
 
 fn spawn_rules_button(hud: &mut ChildSpawnerCommands, font: Handle<Font>) {
-    hud.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            right: Val::Px(CORNER_MARGIN),
-            top: Val::Px(CORNER_TOP),
-            ..default()
-        },
-        CornerSlot,
-    ))
+    hud.spawn(Node {
+        position_type: PositionType::Absolute,
+        right: Val::Px(CORNER_MARGIN),
+        top: Val::Px(CORNER_TOP),
+        ..default()
+    })
     .with_children(|slot| {
         spawn_square_button(slot, HudButton::Rules, move |button| {
             button.spawn((
