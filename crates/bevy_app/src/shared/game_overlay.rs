@@ -6,6 +6,7 @@ pub enum GameOverlay {
     None,
     Menu,
     Rules { from_menu: bool },
+    Options,
     Confirm(Confirm),
 }
 
@@ -16,8 +17,9 @@ pub enum Confirm {
 }
 
 impl GameOverlay {
-    pub const PANELS: [GameOverlay; 5] = [
+    pub const PANELS: [GameOverlay; 6] = [
         GameOverlay::Menu,
+        GameOverlay::Options,
         GameOverlay::Rules { from_menu: false },
         GameOverlay::Rules { from_menu: true },
         GameOverlay::Confirm(Confirm::Restart),
@@ -28,7 +30,7 @@ impl GameOverlay {
     pub fn back(self) -> GameOverlay {
         match self {
             GameOverlay::None | GameOverlay::Menu | GameOverlay::Rules { from_menu: false } => GameOverlay::None,
-            GameOverlay::Rules { from_menu: true } | GameOverlay::Confirm(_) => GameOverlay::Menu,
+            GameOverlay::Rules { from_menu: true } | GameOverlay::Options | GameOverlay::Confirm(_) => GameOverlay::Menu,
         }
     }
 }

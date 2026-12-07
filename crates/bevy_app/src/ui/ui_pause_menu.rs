@@ -6,7 +6,6 @@ use crate::ui::ui_button::ButtonClicked;
 use crate::ui::ui_cartoon_button::{spawn_cartoon_button, CartoonButtonKind};
 use crate::ui::ui_overlay::{game_screen, spawn_overlay};
 use crate::ui::ui_panel::{spawn_cartoon_panel_with, PANEL_COMPACT};
-use crate::ui::ui_toasts::spawn_toast;
 
 const BUTTON_SIZE: Vec2 = Vec2::new(256.0, 56.0);
 const BUTTON_FONT_SIZE: f32 = 24.0;
@@ -105,9 +104,8 @@ fn spawn_title(panel: &mut ChildSpawnerCommands, font: Handle<Font>, title: &str
     ));
 }
 
-fn pause_menu_buttons(mut clicks: MessageReader<ButtonClicked>, menu_buttons: Query<&PauseMenuButton>, confirm_buttons: Query<&ConfirmButton>,
-    overlay: Res<State<GameOverlay>>, app_state: Res<State<AppState>>, mut next_overlay: ResMut<NextState<GameOverlay>>,
-    mut next_state: ResMut<NextState<AppState>>, mut commands: Commands, asset_server: Res<AssetServer>) {
+fn pause_menu_buttons(mut clicks: MessageReader<ButtonClicked>, menu_buttons: Query<&PauseMenuButton>, confirm_buttons: Query<&ConfirmButton>, overlay: Res<State<GameOverlay>>,
+    app_state: Res<State<AppState>>, mut next_overlay: ResMut<NextState<GameOverlay>>, mut next_state: ResMut<NextState<AppState>>) {
     let game_over = *app_state.get() == AppState::GameOver;
 
     for click in clicks.read() {
@@ -115,9 +113,7 @@ fn pause_menu_buttons(mut clicks: MessageReader<ButtonClicked>, menu_buttons: Qu
             match button {
                 PauseMenuButton::Resume => next_overlay.set(GameOverlay::None),
                 PauseMenuButton::Rules => next_overlay.set(GameOverlay::Rules { from_menu: true }),
-                PauseMenuButton::Options => {
-                    spawn_toast(&mut commands, &asset_server, "Options not implemented yet", 1.5, 0.8);
-                }
+                PauseMenuButton::Options => next_overlay.set(GameOverlay::Options),
                 PauseMenuButton::Restart if game_over => {
                     next_state.set(AppState::InGame);
                     next_overlay.set(GameOverlay::None);
@@ -133,7 +129,6 @@ fn pause_menu_buttons(mut clicks: MessageReader<ButtonClicked>, menu_buttons: Qu
             match (button, *overlay.get()) {
                 (ConfirmButton::No, _) => next_overlay.set(GameOverlay::Menu),
                 (ConfirmButton::Yes, GameOverlay::Confirm(Confirm::Restart)) => {
-                    // Entering `InGame` again rebuilds the pieces, the HUD and the game state.
                     next_state.set(AppState::InGame);
                     next_overlay.set(GameOverlay::None);
                 }

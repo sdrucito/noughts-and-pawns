@@ -12,3 +12,4 @@ pub(crate) mod ui_overlay;
 pub(crate) mod ui_pause_menu;
 pub mod ui_rules;
 pub mod ui_disc;
+pub(crate) mod ui_options;

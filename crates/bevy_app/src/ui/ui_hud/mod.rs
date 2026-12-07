@@ -5,6 +5,7 @@ mod player_card;
 use bevy::prelude::*;
 use game_core::game::player::Player;
 use crate::AppState;
+use crate::shared::display::spawn_layout_area;
 use crate::shared::game_settings::GameSettings;
 use crate::ui::ui_overlay::game_screen;
 use crate::ui::ui_toasts::update_toasts;
@@ -33,22 +34,12 @@ struct Hud;
 fn setup_hud(mut commands: Commands, asset_server: Res<AssetServer>, settings: Res<GameSettings>) {
     let font = asset_server.load("fonts/Fredoka-Bold.ttf");
 
-    commands
-        .spawn((
-            Node {
-                position_type: PositionType::Absolute,
-                width: Val::Percent(100.0),
-                height: Val::Percent(100.0),
-                ..default()
-            },
-            Hud,
-        ))
-        .with_children(|hud| {
-            spawn_player_card(hud, font.clone(), &settings, Player::White);
-            spawn_player_card(hud, font.clone(), &settings, Player::Black);
-            spawn_corner_buttons(hud, font.clone());
-            spawn_message_line(hud, font);
-        });
+    spawn_layout_area(&mut commands, Hud, |hud| {
+        spawn_player_card(hud, font.clone(), &settings, Player::White);
+        spawn_player_card(hud, font.clone(), &settings, Player::Black);
+        spawn_corner_buttons(hud, font.clone());
+        spawn_message_line(hud, font);
+    });
 }
 
 fn hide_message_line(mut lines: Query<&mut Node, With<MessageLineBox>>) {

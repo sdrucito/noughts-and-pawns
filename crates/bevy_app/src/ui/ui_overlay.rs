@@ -2,6 +2,7 @@ use bevy::prelude::*;
 use bevy::ui::{FocusPolicy, GlobalZIndex};
 use crate::AppState;
 use crate::shared::game_overlay::GameOverlay;
+use crate::ui::ui_options::no_resolution_dialog;
 
 pub struct OverlayPlugin;
 
@@ -9,7 +10,7 @@ impl Plugin for OverlayPlugin {
     fn build(&self, app: &mut App) {
         app
             .init_state::<GameOverlay>()
-            .add_systems(Update, escape_key.run_if(game_screen));
+            .add_systems(Update, escape_key.run_if(game_screen.and(no_resolution_dialog)));
 
         for overlay in GameOverlay::PANELS {
             app.add_systems(OnExit(overlay), despawn_overlay);

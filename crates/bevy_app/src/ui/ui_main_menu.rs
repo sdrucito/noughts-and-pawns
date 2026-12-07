@@ -1,10 +1,10 @@
-use bevy::image::{ImageLoaderSettings, ImageSampler};
 use bevy::prelude::*;
 use crate::AppState;
-use crate::shared::constants::UI_CREAM;
-use crate::ui::ui_toasts::{spawn_toast, update_toasts};
+use crate::shared::display::{tier_image_node, DisplayTier};
+use crate::ui::ui_toasts::update_toasts;
 use crate::ui::ui_button::ButtonClicked;
 use crate::ui::ui_cartoon_button::{spawn_cartoon_button, CartoonButtonKind};
+use crate::ui::ui_options::{no_resolution_dialog, OpenOptions};
 use crate::ui::ui_overlay::OverlayRoot;
 use crate::ui::ui_rules::spawn_rules_overlay;
 
@@ -16,7 +16,8 @@ impl Plugin for MainMenuPlugin {
     fn build(&self, app: &mut App) {
         app
             .add_systems(OnEnter(AppState::MainMenu), setup_menu)
-            .add_systems(Update,(menu_buttons, update_toasts, close_how_to_play).run_if(in_state(AppState::MainMenu)))
+            .add_systems(Update,(menu_buttons, update_toasts).run_if(in_state(AppState::MainMenu)))
+            .add_systems(Update, close_overlays.run_if(in_state(AppState::MainMenu).and(no_resolution_dialog)))
             .add_systems(OnExit(AppState::MainMenu), cleanup_main_menu);
     }
 }
@@ -34,12 +35,8 @@ enum MainMenuButton {
 #[derive(Component)]
 struct HowToPlayClose;
 
-fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
+fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>, tier: Res<DisplayTier>) {
     let simple_font = asset_server.load("fonts/Fredoka-Bold.ttf");
-    let title = asset_server.load_with_settings(TITLE_IMAGE, |settings: &mut ImageLoaderSettings| {
-        settings.sampler = ImageSampler::linear(); // The app default is nearest (right for pixel art). A 2x image shown at half size needs smoothing.
-    });
-    let background = asset_server.load("ui/menu_background.png");
 
     let button_size = Vec2::new(320.0, 68.0);
 
@@ -53,8 +50,6 @@ fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
             row_gap: Val::Px(48.0),
             ..default()
         },
-        BackgroundColor(UI_CREAM),
-        ImageNode::new(background),
         MainMenu,
     ))
         .with_children(|parent| {
@@ -64,7 +59,7 @@ fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
                     height: Val::Px(TITLE_SIZE.y),
                     ..default()
                 },
-                ImageNode::new(title),
+                tier_image_node(*tier, &asset_server, TITLE_IMAGE),
             ));
 
             parent
@@ -84,7 +79,8 @@ fn setup_menu(mut commands: Commands, asset_server: Res<AssetServer>) {
 }
 
 fn menu_buttons(mut clicks: MessageReader<ButtonClicked>, buttons: Query<&MainMenuButton>, mut next_state: ResMut<NextState<AppState>>,
-    mut commands: Commands, asset_server: Res<AssetServer>, mut app_exit: MessageWriter<AppExit>){
+    mut commands: Commands, asset_server: Res<AssetServer>, mut app_exit: MessageWriter<AppExit>,
+    mut open_options: MessageWriter<OpenOptions>){
     for click in clicks.read() {
         let Ok(button_type) = buttons.get(click.0) else {continue};
 
@@ -94,13 +90,13 @@ fn menu_buttons(mut clicks: MessageReader<ButtonClicked>, buttons: Query<&MainMe
                 let font = asset_server.load("fonts/Fredoka-Bold.ttf");
                 spawn_rules_overlay(&mut commands, font, HowToPlayClose);
             }
-            MainMenuButton::Options => { spawn_toast(&mut commands, &asset_server, "Options not implemented yet", 1.5, 0.8, ); }
+            MainMenuButton::Options => { open_options.write(OpenOptions); }
             MainMenuButton::Quit => { app_exit.write(AppExit::Success); }
         }
     }
 }
 
-fn close_how_to_play(mut clicks: MessageReader<ButtonClicked>, keys: Res<ButtonInput<KeyCode>>, close_buttons: Query<(), With<HowToPlayClose>>, overlays: Query<Entity, With<OverlayRoot>>, mut commands: Commands) {
+fn close_overlays(mut clicks: MessageReader<ButtonClicked>, keys: Res<ButtonInput<KeyCode>>, close_buttons: Query<(), With<HowToPlayClose>>, overlays: Query<Entity, With<OverlayRoot>>, mut commands: Commands) {
     let mut close = keys.just_pressed(KeyCode::Escape);
     for click in clicks.read() {
         close |= close_buttons.contains(click.0);

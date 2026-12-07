@@ -45,7 +45,6 @@ enum TimerArrow {
 
 fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, settings: Res<GameSettings>) {
     let font = asset_server.load("fonts/Fredoka-Bold.ttf");
-    let background = asset_server.load("ui/menu_background.png");
 
     commands
         .spawn((
@@ -58,8 +57,6 @@ fn setup_play_menu(mut commands: Commands, asset_server: Res<AssetServer>, setti
                 row_gap: Val::Px(22.0),
                 ..default()
             },
-            BackgroundColor(UI_CREAM), // shown only if the image is missing
-            ImageNode::new(background),
             PlayMenu,
         ))
         .with_children(|parent| {

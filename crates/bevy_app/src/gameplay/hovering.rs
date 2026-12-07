@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 use game_core::game::game_state::Position;
-use super::super::shared::constants::{CAPTURE_OVERLAY_SIZE, CELL_SIZE, HIGHLIGHT_CELL, HIGHLIGHT_Z, MOVE_INDICATOR_CAPTURED, MOVE_INDICATOR_FREE, MOVE_INDICATOR_SIZE, MOVE_INDICATOR_Z};
+use super::super::shared::constants::{HIGHLIGHT_Z, MOVE_INDICATOR_Z};
+use super::super::shared::display::{tier_sprite, DisplayTier};
 use super::super::shared::utils::{cell_to_world, cursor_to_world, world_to_cell};
 use crate::gameplay::pieces::{BoardPosition, PieceVisual, PIECE_HIT_RADIUS};
 use crate::gameplay::game_flow::GameStateRes;
@@ -20,17 +21,9 @@ impl Plugin for HighlightPlugin {
 
 #[derive(Component)]
 struct CellHighlight;
-fn setup_highlight(mut commands: Commands, asset_server: Res<AssetServer>) {
-    let highlight_texture = asset_server.as_ref().load("cell_highlight.png");
-
+fn setup_highlight(mut commands: Commands, asset_server: Res<AssetServer>, tier: Res<DisplayTier>) {
     commands.spawn((
-        Sprite{
-            image:highlight_texture,
-            color: HIGHLIGHT_CELL,
-            custom_size: Some(Vec2::splat(CELL_SIZE)),
-            ..default()
-        },
-        Transform::from_xyz(0.0, 0.0, HIGHLIGHT_Z),
+        tier_sprite(*tier, &asset_server, "ui/cell_highlight.png", Vec3::new(0.0, 0.0, HIGHLIGHT_Z)),
         Visibility::Hidden,
         CellHighlight,
     ));
@@ -86,6 +79,7 @@ fn show_valid_moves(
     indicators: Query<Entity, With<MoveIndicator>>,
     game_state: Res<GameStateRes>,
     asset_server: Res<AssetServer>,
+    tier: Res<DisplayTier>,
     mut valid_moves_state: ResMut<ValidMovesState>,
 ) {
     let valid_moves_state: &mut ValidMovesState = &mut *valid_moves_state; // fix IDE error
@@ -135,28 +129,11 @@ fn show_valid_moves(
 
         let is_capture = game_state.state.board.get(target).is_some();
 
-        if is_capture {
-            commands.spawn((
-                Sprite {
-                    color: MOVE_INDICATOR_CAPTURED,
-                    custom_size: Some(Vec2::splat(CAPTURE_OVERLAY_SIZE)),
-                    ..default()
-                },
-                Transform::from_translation(pos.extend(MOVE_INDICATOR_Z)),
-                MoveIndicator,
-            ));
-        } else {
-            commands.spawn((
-                Sprite {
-                    image: asset_server.load("cell_highlight.png"),
-                    color: MOVE_INDICATOR_FREE,
-                    custom_size: Some(Vec2::splat(MOVE_INDICATOR_SIZE)),
-                    ..default()
-                },
-                Transform::from_translation(pos.extend(MOVE_INDICATOR_Z)),
-                MoveIndicator,
-            ));
-        }
+        let path = if is_capture { "ui/capture_ring.png" } else { "ui/move_dot.png" };
+        commands.spawn((
+            tier_sprite(*tier, &asset_server, path, pos.extend(MOVE_INDICATOR_Z)),
+            MoveIndicator,
+        ));
     }
 
 }

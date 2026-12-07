@@ -2,13 +2,14 @@ use bevy::prelude::*;
 use game_core::game::player::Player;
 use crate::AppState;
 use crate::gameplay::game_flow::{GameOverEvent, GameStateRes};
-use crate::shared::constants::{UI_MUTED, UI_OUTLINE, UI_PANEL, WINDOW_WIDTH};
+use crate::shared::constants::{UI_MUTED, UI_OUTLINE, UI_PANEL};
+use crate::shared::display::{spawn_layout_area, LOGICAL_SIZE};
 use crate::shared::game_settings::{GameMode, GameSettings};
 use crate::ui::ui_button::ButtonClicked;
 use crate::ui::ui_cartoon_button::{spawn_cartoon_button, CartoonButtonKind};
 
 const BANNER_SIZE: Vec2 = Vec2::new(720.0, 72.0);
-const BANNER_TOP: f32 = 512.0;
+const BANNER_TOP: f32 = 516.0;
 const BANNER_RADIUS: f32 = 22.0;
 const BANNER_SHADOW: f32 = 6.0;
 const REMATCH_SIZE: Vec2 = Vec2::new(150.0, 48.0);
@@ -67,20 +68,18 @@ fn spawn_banner(mut commands: Commands, asset_server: Res<AssetServer>, game: Re
     };
     let (title, subtitle) = banner_texts(&settings, winner);
     let font = asset_server.load("fonts/Fredoka-Bold.ttf");
-    let left = (WINDOW_WIDTH as f32 - BANNER_SIZE.x) / 2.0;
+    let left = (LOGICAL_SIZE.x - BANNER_SIZE.x) / 2.0;
 
-    commands
-        .spawn((
-            Node {
-                position_type: PositionType::Absolute,
-                left: Val::Px(left),
-                top: Val::Px(BANNER_TOP),
-                width: Val::Px(BANNER_SIZE.x),
-                height: Val::Px(BANNER_SIZE.y),
-                ..default()
-            },
-            GameOverBanner,
-        ))
+
+    spawn_layout_area(&mut commands, GameOverBanner, |area| {
+        area.spawn(Node {
+            position_type: PositionType::Absolute,
+            left: Val::Px(left),
+            top: Val::Px(BANNER_TOP),
+            width: Val::Px(BANNER_SIZE.x),
+            height: Val::Px(BANNER_SIZE.y),
+            ..default()
+        })
         .with_children(|slot| {
             // Lip
             slot.spawn((
@@ -137,6 +136,7 @@ fn spawn_banner(mut commands: Commands, asset_server: Res<AssetServer>, game: Re
                     CartoonButtonKind::Secondary, MAIN_MENU_SIZE, BUTTON_FONT_SIZE);
             });
         });
+    });
 }
 
 fn banner_buttons(mut clicks: MessageReader<ButtonClicked>, buttons: Query<&BannerButton>, mut next_state: ResMut<NextState<AppState>>) {

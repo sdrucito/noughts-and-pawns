@@ -1,15 +1,14 @@
-use bevy::image::{ImageLoaderSettings, ImageSampler};
 use bevy::prelude::*;
 use game_core::game::piece::PieceKind;
 use game_core::game::player::Player;
 use crate::AppState;
 use super::super::shared::constants::{BLACK_RESERVE_X, WHITE_RESERVE_X, PIECE_Z};
+use super::super::shared::display::{tier_sprite, DisplayTier};
 use super::super::shared::utils::board_center;
 
-pub const PIECE_SIZE: f32 = 125.0;
-const SLOT_SIZE: f32 = 88.0;
-const SLOT_PITCH: f32 = SLOT_SIZE + 6.0;
-pub const PIECE_HIT_RADIUS: f32 = SLOT_SIZE / 2.0;
+
+const SLOT_PITCH: f32 = 96.0;
+pub const PIECE_HIT_RADIUS: f32 = SLOT_PITCH / 2.0;
 
 const RESERVE_LAYOUT: [ReserveSlot; 4] = [
     ReserveSlot { kind: PieceKind::Pawn,   y: 1.5 * SLOT_PITCH },
@@ -40,37 +39,26 @@ impl Plugin for PiecesPlugin {
     }
 }
 
-fn spawn_reserve_pieces(mut commands: Commands, asset_server: Res<AssetServer>) {
-    for piece in RESERVE_LAYOUT {
-        spawn_piece_in_reserve(&mut commands, asset_server.as_ref(), Player::White, piece.kind);
-    }
-    for piece in RESERVE_LAYOUT {
-        spawn_piece_in_reserve(&mut commands, asset_server.as_ref(), Player::Black, piece.kind);
+fn spawn_reserve_pieces(mut commands: Commands, asset_server: Res<AssetServer>, tier: Res<DisplayTier>) {
+    for owner in [Player::White, Player::Black] {
+        for piece in RESERVE_LAYOUT {
+            spawn_piece_in_reserve(&mut commands, asset_server.as_ref(), *tier, owner, piece.kind);
+        }
     }
 }
 
-fn spawn_piece(commands: &mut Commands, asset_server: &AssetServer, owner: Player,
+fn spawn_piece(commands: &mut Commands, asset_server: &AssetServer, tier: DisplayTier, owner: Player,
                    kind: PieceKind, position: Vec3) -> Entity {
-    let texture = asset_server.load_with_settings(sprite_path(owner, kind), |settings: &mut ImageLoaderSettings| {
-        settings.sampler = ImageSampler::linear();
-    });
-
     commands.spawn((
-            Sprite {
-                image: texture,
-                custom_size: Some(Vec2::splat(PIECE_SIZE)),
-                ..default()
-            },
-            Transform::from_translation(position),
-            GlobalTransform::default(),
+            tier_sprite(tier, asset_server, &sprite_path(owner, kind), position),
             PieceVisual { owner, kind },
         ))
         .id()
 }
-pub fn spawn_piece_in_reserve(commands: &mut Commands, asset_server: &AssetServer, owner: Player,
-    kind: PieceKind) -> Entity {
+pub fn spawn_piece_in_reserve(commands: &mut Commands, asset_server: &AssetServer, tier: DisplayTier,
+    owner: Player, kind: PieceKind) -> Entity {
     let position = reserve_position(owner, kind);
-    spawn_piece(commands, asset_server, owner, kind, position)
+    spawn_piece(commands, asset_server, tier, owner, kind, position)
 }
 
 fn despawn_pieces(mut commands: Commands, query: Query<Entity, With<PieceVisual>>) {
@@ -106,5 +94,5 @@ fn sprite_path(player: Player, kind: PieceKind) -> String {
         PieceKind::Bishop => "bishop",
     };
 
-    format!("sprites/{}_{}.png", color, name)
+    format!("sprites/{color}_{name}.png")
 }

@@ -1,11 +1,11 @@
 use bevy::prelude::*;
-use crate::shared::constants::{CELL_SIZE, GRID_NUMBER, HALF_BOARD_PIXEL_SIZE, WINDOW_HEIGHT};
+use crate::shared::constants::{CELL_SIZE, GRID_NUMBER, HALF_BOARD_PIXEL_SIZE};
 
 
-const LAYOUT_HEIGHT: f32 = 600.0;
+const BOARD_CENTER_Y: f32 = 16.0;
 
 pub fn board_center() -> Vec2 {
-    Vec2::new(0.0, (WINDOW_HEIGHT as f32 - LAYOUT_HEIGHT) / 2.0)
+    Vec2::new(0.0, BOARD_CENTER_Y)
 }
 
 

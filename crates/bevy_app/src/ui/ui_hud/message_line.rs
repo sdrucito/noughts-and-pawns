@@ -2,10 +2,11 @@ use bevy::prelude::*;
 use game_core::game::errors::MoveError;
 use game_core::game::player::Player;
 use crate::gameplay::game_flow::{GameStateRes, MoveRefused};
-use crate::shared::constants::{UI_OUTLINE, UI_PANEL, WINDOW_WIDTH};
+use crate::shared::constants::{UI_OUTLINE, UI_PANEL};
+use crate::shared::display::LOGICAL_SIZE;
 
 const MESSAGE_SIZE: Vec2 = Vec2::new(560.0, 56.0);
-const MESSAGE_TOP: f32 = 518.0;
+const MESSAGE_TOP: f32 = 522.0;
 
 const DEFAULT_MESSAGE: &str = "Place a piece, or move one of yours";
 const REFUSED_COLOR: Color = Color::srgb_u8(0xB5, 0x38, 0x2B);
@@ -25,7 +26,7 @@ struct Refusal {
 }
 
 pub(super) fn spawn_message_line(hud: &mut ChildSpawnerCommands, font: Handle<Font>) {
-    let left = (WINDOW_WIDTH as f32 - MESSAGE_SIZE.x) / 2.0;
+    let left = (LOGICAL_SIZE.x - MESSAGE_SIZE.x) / 2.0;
 
     hud.spawn((
         Node {
