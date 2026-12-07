@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use crate::shared::pointer::Pointer;
 use crate::shared::constants::{CELL_SIZE, GRID_NUMBER, HALF_BOARD_PIXEL_SIZE};
 
 
@@ -9,13 +10,13 @@ pub fn board_center() -> Vec2 {
 }
 
 
-pub fn cursor_to_world(windows: &Query<&Window>, camera_q: &Query<(&Camera, &GlobalTransform)>) -> Option<Vec2> {
-    let window = windows.single().ok()?;
-    let cursor = window.cursor_position()?;
+pub fn pointer_to_world(pointer: &Pointer, camera_q: &Query<(&Camera, &GlobalTransform)>) -> Option<Vec2> {
+    let position = pointer.position()?;
 
     let (camera, camera_transform) = camera_q.single().ok()?;
 
-    camera.viewport_to_world_2d(camera_transform, cursor).ok()
+    let world = camera.viewport_to_world_2d(camera_transform, position).ok()?;
+    Some(world + pointer.hold_offset())
 }
 pub fn world_to_cell(world: Vec2) -> Option<(i32, i32)> {
     let local = world - board_center();

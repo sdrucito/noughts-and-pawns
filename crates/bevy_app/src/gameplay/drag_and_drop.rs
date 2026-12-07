@@ -3,11 +3,14 @@ use game_core::game::errors::MoveError;
 use game_core::game::game_state::Position;
 use game_core::game::rules::Move;
 use super::super::shared::constants::{DRAGGING_PIECE_Z, PIECE_Z};
-use super::super::shared::utils::{cell_to_world, cursor_to_world, world_to_cell};
+use super::super::shared::utils::{cell_to_world, world_to_cell};
 use crate::gameplay::pieces::{reserve_position, BoardPosition, PieceVisual, PIECE_HIT_RADIUS};
 use crate::gameplay::game_flow::{GameOverEvent, GameStateRes, MoveRefused};
 use crate::AppState;
 use crate::shared::game_overlay::GameOverlay;
+use crate::shared::pointer::Pointer;
+use crate::shared::utils::pointer_to_world;
+
 pub struct DragAndDropPlugin;
 impl Plugin for DragAndDropPlugin {
     fn build(&self, app: &mut App) {
@@ -51,14 +54,14 @@ fn cancel_drag(mut drag_state: ResMut<DragState>, mut pieces: Query<(Entity, &mu
     drag_state.rollback_position(&mut pieces);
 }
 
-fn select_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>,
+fn select_piece(pointer: Res<Pointer>, camera_q: Query<(&Camera, &GlobalTransform)>,
     mut pieces: Query<(Entity, &mut Transform, &PieceVisual)>, mut drag_state: ResMut<DragState>,
     game_state: Res<GameStateRes>, mut refused: MessageWriter<MoveRefused>) {
-    // Mouse position checks
-    if !buttons.just_pressed(MouseButton::Left) {
+    // Pointer position checks
+    if !pointer.just_pressed() {
         return;
     }
-    let Some(world) = cursor_to_world(&windows, &camera_q) else {
+    let Some(world) = pointer_to_world(&pointer, &camera_q) else {
         return;
     };
 
@@ -81,7 +84,7 @@ fn select_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>,
     }
 }
 
-fn drag_piece(mut drag_state: ResMut<DragState>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>,
+fn drag_piece(mut drag_state: ResMut<DragState>, pointer: Res<Pointer>, camera_q: Query<(&Camera, &GlobalTransform)>,
     mut pieces: Query<(Entity, &mut Transform, &PieceVisual, Option<&mut BoardPosition>)>, game_state: Res<GameStateRes>) {
     let Some(entity) = drag_state.selected else {
         return;
@@ -96,25 +99,28 @@ fn drag_piece(mut drag_state: ResMut<DragState>, windows: Query<&Window>, camera
         return;
     }
 
-    if let Some(world) = cursor_to_world(&windows, &camera_q) {
+    if let Some(world) = pointer_to_world(&pointer, &camera_q) {
         if let Ok((_, mut transform, _, _)) = pieces.get_mut(entity) {
             transform.translation.x = world.x;
             transform.translation.y = world.y;
         }
     }
 }
-fn drop_piece(buttons: Res<ButtonInput<MouseButton>>, windows: Query<&Window>, camera_q: Query<(&Camera, &GlobalTransform)>,
+fn drop_piece(pointer: Res<Pointer>, camera_q: Query<(&Camera, &GlobalTransform)>,
     mut commands: Commands, mut pieces: Query<(Entity, &mut Transform, &PieceVisual, Option<&mut BoardPosition>)>,
     mut drag_state: ResMut<DragState>, mut game_state: ResMut<GameStateRes>, mut game_over_writer: MessageWriter<GameOverEvent>,
     mut refused: MessageWriter<MoveRefused>) {
-    // Mouse position checks
-    if !buttons.just_released(MouseButton::Left) {
+    if pointer.just_canceled() {
+        drag_state.rollback_position(&mut pieces);
+        return;
+    }
+    if !pointer.just_released() {
         return;
     }
     let Some(entity) = drag_state.selected else {
         return;
     };
-    let Some(world) = cursor_to_world(&windows, &camera_q) else {
+    let Some(world) = pointer_to_world(&pointer, &camera_q) else {
         drag_state.rollback_position(&mut pieces);
         return;
     };

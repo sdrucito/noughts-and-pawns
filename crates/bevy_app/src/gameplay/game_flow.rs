@@ -3,6 +3,7 @@ use game_core::game::errors::MoveError;
 use game_core::game::game_state::GameState;
 use game_core::game::player::Player;
 use crate::AppState;
+use crate::shared::pointer::PointerPlugin;
 use crate::gameplay::board::BoardPlugin;
 use crate::gameplay::board_marks::BoardMarksPlugin;
 use crate::gameplay::drag_and_drop::DragAndDropPlugin;
@@ -29,6 +30,7 @@ impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app
             .add_plugins((
+                PointerPlugin,
                 BoardPlugin,
                 BoardMarksPlugin,
                 PiecesPlugin,

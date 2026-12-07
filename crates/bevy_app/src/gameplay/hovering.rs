@@ -2,11 +2,13 @@ use bevy::prelude::*;
 use game_core::game::game_state::Position;
 use super::super::shared::constants::{HIGHLIGHT_Z, MOVE_INDICATOR_Z};
 use super::super::shared::display::{tier_sprite, DisplayTier};
-use super::super::shared::utils::{cell_to_world, cursor_to_world, world_to_cell};
+use super::super::shared::utils::{cell_to_world, world_to_cell};
+use crate::shared::pointer::Pointer;
 use crate::gameplay::pieces::{BoardPosition, PieceVisual, PIECE_HIT_RADIUS};
 use crate::gameplay::game_flow::GameStateRes;
 use crate::AppState;
 use crate::shared::game_overlay::GameOverlay;
+use crate::shared::utils::pointer_to_world;
 
 pub struct HighlightPlugin;
 impl Plugin for HighlightPlugin {
@@ -30,14 +32,14 @@ fn setup_highlight(mut commands: Commands, asset_server: Res<AssetServer>, tier:
 }
 fn update_highlight(
     mut highlight_q: Query<(&mut Transform, &mut Visibility), With<CellHighlight>>,
-    windows: Query<&Window>,
+    pointer: Res<Pointer>,
     camera_q: Query<(&Camera, &GlobalTransform)>,
 ) {
     let Ok((mut transform, mut visibility)) = highlight_q.single_mut() else {
         return;
     };
 
-    if let Some(world) = cursor_to_world(&windows, &camera_q) {
+    if let Some(world) = pointer_to_world(&pointer, &camera_q) {
         if let Some((x, y)) = world_to_cell(world) {
             transform.translation = cell_to_world(x, y).extend(HIGHLIGHT_Z);
             *visibility = Visibility::Visible;
@@ -73,7 +75,7 @@ struct ValidMovesState {
 }
 fn show_valid_moves(
     mut commands: Commands,
-    windows: Query<&Window>,
+    pointer: Res<Pointer>,
     camera_q: Query<(&Camera, &GlobalTransform)>,
     pieces: Query<(Entity, &PieceVisual, Option<&BoardPosition>, &Transform)>,
     indicators: Query<Entity, With<MoveIndicator>>,
@@ -84,7 +86,7 @@ fn show_valid_moves(
 ) {
     let valid_moves_state: &mut ValidMovesState = &mut *valid_moves_state; // fix IDE error
 
-    let hovered_piece = if let Some(world) = cursor_to_world(&windows, &camera_q) {
+    let hovered_piece = if let Some(world) = pointer_to_world(&pointer, &camera_q) {
         pieces.iter().filter(|(_, _, _, transform)| {
                 world.distance(transform.translation.truncate()) < PIECE_HIT_RADIUS
             }).max_by(|a, b| {
