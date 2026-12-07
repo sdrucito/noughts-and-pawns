@@ -8,8 +8,6 @@ use crate::shared::game_settings::{GameMode, GameSettings};
 use crate::ui::ui_disc::{spawn_disc, DISC_BLACK, DISC_WHITE};
 
 const CARD_IDLE: Color = Color::srgb_u8(0xE9, 0xDD, 0xC2);
-const AVATAR_WHITE: Color = Color::srgb_u8(0xF4, 0xE9, 0xC8);
-const AVATAR_BLACK: Color = Color::srgb_u8(0x7A, 0x3E, 0x16);
 
 const CARD_SIZE: Vec2 = Vec2::new(250.0, 72.0);
 const CARD_SIDE_MARGIN: f32 = 72.0;

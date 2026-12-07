@@ -25,11 +25,6 @@ pub const CAPTURE_OVERLAY_SIZE: f32 = CELL_SIZE;
 pub const MOVE_INDICATOR_FREE: Color = Color::srgba(0.0, 1.0, 0.0, 0.4);
 pub const MOVE_INDICATOR_CAPTURED: Color = Color::srgba(1.0, 0.0, 0.0, 0.5);
 
-pub const NORMAL_BUTTON_COLOR: Color  = Color::srgb(0.3, 0.3, 0.3);
-pub const HOVERED_BUTTON_COLOR: Color = Color::srgb(0.5, 0.5, 0.5);
-pub const PRESSED_BUTTON_COLOR: Color = Color::srgb(0.2, 0.6, 0.9);
-pub const TEXT_COLOR1: Color  = Color::srgb_u8(251, 246, 232);
-pub const TEXT_COLOR2: Color  = Color::srgb_u8(43, 29, 18);
 
 // Cartoon UI palette (from the "Mockup menù" canvas)
 pub const UI_OUTLINE: Color = Color::srgb_u8(0x2B, 0x1D, 0x12);
