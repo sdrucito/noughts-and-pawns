@@ -58,6 +58,8 @@ impl DisplayTier {
 #[derive(Component)]
 pub struct TierImage(pub String);
 
+#[derive(Component)]
+pub struct CoverBackground;
 
 pub fn tier_sprite(tier: DisplayTier, assets: &AssetServer, path: &str, translation: Vec3) -> (Sprite, Transform, TierImage) {
     (
@@ -103,7 +105,7 @@ impl Plugin for DisplayPlugin {
         app
             .insert_resource(DisplayTier(0))
             .add_systems(Startup, spawn_camera)
-            .add_systems(Update, (update_display, retier_images).chain());
+            .add_systems(Update, (update_display, retier_images, cover_background).chain());
     }
 }
 
@@ -119,7 +121,9 @@ fn spawn_camera(mut commands: Commands) {
         }),
     ));
 }
-
+fn fit_scale(size: UVec2) -> f32 {
+    (size.x as f32 / LOGICAL_SIZE.x).min(size.y as f32 / LOGICAL_SIZE.y)
+}
 fn update_display(camera: Query<&Camera, With<Camera2d>>, mut ui_scale: ResMut<UiScale>, mut tier: ResMut<DisplayTier>) {
     let Ok(camera) = camera.single() else {
         return;
@@ -131,7 +135,7 @@ fn update_display(camera: Query<&Camera, With<Camera2d>>, mut ui_scale: ResMut<U
         return;
     }
 
-    let scale = (size.x as f32 / LOGICAL_SIZE.x).min(size.y as f32 / LOGICAL_SIZE.y);
+    let scale = fit_scale(size);
 
     let wanted_ui_scale = scale / factor;
     if (ui_scale.0 - wanted_ui_scale).abs() > f32::EPSILON {
@@ -151,5 +155,28 @@ fn retier_images(tier: Res<DisplayTier>, assets: Res<AssetServer>, mut sprites: 
     }
     for (image, mut node) in &mut nodes {
         node.image = assets.load(tier.path(&image.0));
+    }
+}
+
+fn cover_background(camera: Query<&Camera, With<Camera2d>>, tier: Res<DisplayTier>, mut backgrounds: Query<&mut Transform, With<CoverBackground>>) {
+    let Ok(camera) = camera.single() else {
+        return;
+    };
+    let Some(size) = camera.physical_target_size() else {
+        return;
+    };
+    if size.x == 0 || size.y == 0 {
+        return;
+    }
+
+    let view = size.as_vec2() / fit_scale(size);
+    let image = tier.tier().size.as_vec2() / tier.tier().scale();
+    let cover = (view.x / image.x).max(view.y / image.y).max(1.0);
+
+    let wanted = tier.unit_scale() * cover;
+    for mut transform in &mut backgrounds {
+        if transform.scale != wanted {
+            transform.scale = wanted;
+        }
     }
 }

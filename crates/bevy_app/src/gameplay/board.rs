@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 use super::super::shared::constants::{BACKGROUND_Z, BLACK_RESERVE_X, UI_CREAM, WHITE_RESERVE_X};
-use super::super::shared::display::{tier_sprite, DisplayTier};
+use super::super::shared::display::{tier_sprite, CoverBackground, DisplayTier};
 use super::super::shared::utils::board_center;
 use crate::AppState;
 
@@ -20,8 +20,7 @@ impl Plugin for BoardPlugin {
 struct BoardArt;
 
 fn setup_board(mut commands: Commands, asset_server: Res<AssetServer>, tier: Res<DisplayTier>) {
-    commands.spawn(tier_sprite(*tier, &asset_server, "ui/menu_background.png", Vec3::new(0.0, 0.0, BACKGROUND_Z)));
-
+    commands.spawn((tier_sprite(*tier, &asset_server, "ui/menu_background.png", Vec3::new(0.0, 0.0, BACKGROUND_Z)), CoverBackground));
     commands.spawn((
         tier_sprite(*tier, &asset_server, "ui/board.png", board_center().extend(0.0)),
         Visibility::Hidden,
